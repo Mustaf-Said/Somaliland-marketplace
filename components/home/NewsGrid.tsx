@@ -245,14 +245,14 @@ function OpinionSidebar({
   }, [initialOpinions]);
 
   return (
-    <aside className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-5 h-fit">
+    <aside className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-5 h-fit lg:max-h-[70vh] lg:overflow-y-auto">
       <h3 className="font-black text-xl text-[var(--text-primary)] mb-4 flex items-center gap-2">
         <div className="w-1 h-6 rounded-full bg-amber-500" />
         Opinion
       </h3>
 
       <div className="space-y-4 mb-5">
-        {opinions.slice(0, 4).map((item) => (
+        {opinions.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -304,7 +304,7 @@ export default function NewsGrid({ title, articles, viewAllPage, tagColor, opini
       </div>
       <div className={showOpinionPanel ? "grid grid-cols-1 lg:grid-cols-3 gap-6 items-start" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
         <div className={showOpinionPanel ? "lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:col-span-3"}>
-          {articles.slice(0, showOpinionPanel ? 2 : 6).map((article, i) => (
+          {articles.slice(0, 6).map((article, i) => (
             <NewsCard
               key={i}
               article={article}
