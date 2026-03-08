@@ -190,7 +190,54 @@ type OpinionItem = {
   date: string;
 };
 
-function OpinionSidebar({ initialOpinions }: { initialOpinions: OpinionItem[] }) {
+function OpinionModal({ opinion, onClose }: { opinion: OpinionItem; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="bg-[var(--bg-card)] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[var(--border)]"
+      >
+        <div className="sticky top-0 bg-[var(--bg-card)] flex items-center justify-between p-4 border-b border-[var(--border)]">
+          <h2 className="text-lg font-bold text-[var(--text-primary)] flex-1">Opinion</h2>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-[var(--bg-secondary)] rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <img
+              src={opinion.authorPhoto}
+              alt={opinion.authorName}
+              className="w-12 h-12 rounded-full object-cover"
+            />
+            <div>
+              <p className="font-semibold text-[var(--text-primary)]">{opinion.authorName}</p>
+              <p className="text-xs text-[var(--text-secondary)]"><RelativeTime date={opinion.date} /></p>
+            </div>
+          </div>
+
+          <h1 className="text-2xl md:text-3xl font-black mb-4 text-[var(--text-primary)]">{opinion.title}</h1>
+          <p className="text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">
+            {opinion.content || "No content provided."}
+          </p>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function OpinionSidebar({
+  initialOpinions,
+  onSelectOpinion,
+}: {
+  initialOpinions: OpinionItem[];
+  onSelectOpinion: (opinion: OpinionItem) => void;
+}) {
   const [opinions, setOpinions] = useState<OpinionItem[]>(initialOpinions);
 
   useEffect(() => {
@@ -206,7 +253,12 @@ function OpinionSidebar({ initialOpinions }: { initialOpinions: OpinionItem[] })
 
       <div className="space-y-4 mb-5">
         {opinions.slice(0, 4).map((item) => (
-          <article key={item.id} className="flex gap-3 pb-3 border-b border-[var(--border)] last:border-b-0 last:pb-0">
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelectOpinion(item)}
+            className="w-full text-left flex gap-3 pb-3 border-b border-[var(--border)] last:border-b-0 last:pb-0 hover:opacity-80 transition-opacity"
+          >
             <img
               src={item.authorPhoto}
               alt={item.authorName}
@@ -218,7 +270,7 @@ function OpinionSidebar({ initialOpinions }: { initialOpinions: OpinionItem[] })
                 {item.authorName} | <RelativeTime date={item.date} />
               </p>
             </div>
-          </article>
+          </button>
         ))}
         {opinions.length === 0 && (
           <p className="text-xs text-[var(--text-secondary)]">No approved opinions yet.</p>
@@ -230,6 +282,7 @@ function OpinionSidebar({ initialOpinions }: { initialOpinions: OpinionItem[] })
 
 export default function NewsGrid({ title, articles, viewAllPage, tagColor, opinions = [], showOpinionPanel = false }: NewsGridProps) {
   const [selectedArticle, setSelectedArticle] = useState<any>(null);
+  const [selectedOpinion, setSelectedOpinion] = useState<OpinionItem | null>(null);
 
   if (!articles || articles.length === 0) return null;
 
@@ -260,10 +313,13 @@ export default function NewsGrid({ title, articles, viewAllPage, tagColor, opini
             />
           ))}
         </div>
-        {showOpinionPanel && <OpinionSidebar initialOpinions={opinions} />}
+        {showOpinionPanel && <OpinionSidebar initialOpinions={opinions} onSelectOpinion={setSelectedOpinion} />}
       </div>
       {selectedArticle && (
         <ArticleModal article={selectedArticle} onClose={() => setSelectedArticle(null)} />
+      )}
+      {selectedOpinion && (
+        <OpinionModal opinion={selectedOpinion} onClose={() => setSelectedOpinion(null)} />
       )}
     </section>
   );
