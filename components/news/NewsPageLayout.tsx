@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { motion } from "framer-motion";
 import moment from "moment";
 import { useEffect, useState } from "react";
@@ -52,7 +52,19 @@ function RelativeTime({ date }: { date?: string | null }) {
   return <>{moment(date).fromNow()}</>;
 }
 
-function FeaturedStory({ article, onReadMore }: { article: any; onReadMore: () => void }) {
+function FeaturedStory({
+  article,
+  onReadMore,
+  onPrev,
+  onNext,
+  showNavigation,
+}: {
+  article: any;
+  onReadMore: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  showNavigation: boolean;
+}) {
   if (!article) return null;
   const isVideo = !!article.video_url;
   const youtubeId = getYouTubeId(article.video_url);
@@ -80,6 +92,34 @@ function FeaturedStory({ article, onReadMore }: { article: any; onReadMore: () =
         )}
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none" />
+      {showNavigation && (
+        <>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onPrev();
+            }}
+            aria-label="Previous featured article"
+            className="absolute z-20 left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/30 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/50 transition-all"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onNext();
+            }}
+            aria-label="Next featured article"
+            className="absolute z-20 right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/30 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/50 transition-all"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </>
+      )}
       <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
         <span className={`inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white rounded-full ${article.tagColor || "bg-amber-500"} mb-3`}>
           Featured
@@ -195,10 +235,15 @@ export default function NewsPageLayout({
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const featured = articles?.[0] ?? null;
+  const [currentFeaturedIndex, setCurrentFeaturedIndex] = useState(0);
+  const featured = articles?.[currentFeaturedIndex] ?? null;
   const remaining = articles?.slice(1) ?? [];
   const selectedArticleId = selectedArticle?.id ?? null;
   const { summary: summaryPart, rest: contentPart } = splitContent(selectedArticle?.content || selectedArticle?.description);
+
+  useEffect(() => {
+    setCurrentFeaturedIndex(0);
+  }, [articles?.length]);
 
   useEffect(() => {
     const loadComments = async () => {
@@ -299,6 +344,14 @@ export default function NewsPageLayout({
     return <p>No articles available</p>;
   }
 
+  const goToPreviousFeatured = () => {
+    setCurrentFeaturedIndex((prev) => (prev - 1 + articles.length) % articles.length);
+  };
+
+  const goToNextFeatured = () => {
+    setCurrentFeaturedIndex((prev) => (prev + 1) % articles.length);
+  };
+
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:py-8">
@@ -307,7 +360,13 @@ export default function NewsPageLayout({
         <h1 className="text-2xl py-2 md:text-4xl font-black text-[var(--text-primary)]">{title}</h1>
       </div>
 
-      <FeaturedStory article={featured} onReadMore={() => setSelectedArticle(featured)} />
+      <FeaturedStory
+        article={featured}
+        onReadMore={() => setSelectedArticle(featured)}
+        onPrev={goToPreviousFeatured}
+        onNext={goToNextFeatured}
+        showNavigation={articles.length > 1}
+      />
 
       {selectedArticle ? (
         <div className="mb-10">
