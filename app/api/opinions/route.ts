@@ -26,9 +26,9 @@ export async function POST(request: NextRequest) {
     const content = sanitizeText(body?.content, 5000);
     const photoUrl = sanitizeText(body?.photoUrl, 1200);
 
-    if (!title || !content || !photoUrl) {
+    if (!title || !content) {
       return NextResponse.json(
-        { error: "Title, content, and photo URL are required." },
+        { error: "Title and content are required." },
         { status: 400 }
       );
     }
@@ -40,6 +40,8 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     const authorName = profile?.full_name || authData.user.user_metadata?.full_name || authData.user.email || "Anonymous";
+    const fallbackPhoto = String(authData.user.user_metadata?.avatar_url || "").trim();
+    const resolvedPhotoUrl = photoUrl || fallbackPhoto || "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200";
 
     const now = new Date().toISOString();
 
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
         content,
         category: "opinion_pending",
         source: authorName,
-        image_url: photoUrl,
+        image_url: resolvedPhotoUrl,
         author_id: authData.user.id,
         published_at: now,
       })
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
         title: inserted.title,
         content: inserted.content,
         authorName: inserted.source || authorName,
-        authorPhoto: inserted.image_url || photoUrl,
+        authorPhoto: inserted.image_url || resolvedPhotoUrl,
         date: inserted.published_at || inserted.created_at || now,
       },
     });

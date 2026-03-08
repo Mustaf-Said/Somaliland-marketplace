@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, Loader2, MessageCircle, Star, PencilLine } from "lucide-react";
+import { LayoutDashboard, Loader2, MessageCircle, Star, PencilLine, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 const DEFAULT_LISTING_IMAGE_BY_CATEGORY: Record<string, string> = {
@@ -41,6 +41,7 @@ export default function Dashboard() {
   const [opinionContent, setOpinionContent] = useState("");
   const [opinionPhotoUrl, setOpinionPhotoUrl] = useState("");
   const [isSubmittingOpinion, setIsSubmittingOpinion] = useState(false);
+  const [isUploadingOpinionPhoto, setIsUploadingOpinionPhoto] = useState(false);
 
   const { data: authUser, isLoading: authLoading } = useQuery({
     queryKey: ["dashboard-user"],
@@ -127,8 +128,8 @@ export default function Dashboard() {
       return;
     }
 
-    if (!opinionTitle.trim() || !opinionContent.trim() || !opinionPhotoUrl.trim()) {
-      toast.error("Please add title, content, and your photo URL.");
+    if (!opinionTitle.trim() || !opinionContent.trim()) {
+      toast.error("Please add title and content.");
       return;
     }
 
@@ -151,7 +152,7 @@ export default function Dashboard() {
         body: JSON.stringify({
           title: opinionTitle.trim(),
           content: opinionContent.trim(),
-          photoUrl: opinionPhotoUrl.trim()
+          photoUrl: opinionPhotoUrl.trim() || null
         })
       });
 
@@ -170,6 +171,50 @@ export default function Dashboard() {
       toast.error(error?.message || "Could not submit opinion.");
     } finally {
       setIsSubmittingOpinion(false);
+    }
+  };
+
+  const handleOpinionPhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsUploadingOpinionPhoto(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        toast.error("Session expired. Please sign in again.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/upload-image", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: formData
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result?.url) {
+        toast.error(result?.error || "Photo upload failed.");
+        return;
+      }
+
+      setOpinionPhotoUrl(result.url);
+      toast.success("Photo uploaded.");
+    } catch (error: any) {
+      toast.error(error?.message || "Photo upload failed.");
+    } finally {
+      setIsUploadingOpinionPhoto(false);
+      event.target.value = "";
     }
   };
 
@@ -278,11 +323,27 @@ export default function Dashboard() {
                 placeholder="Write your opinion"
                 className="min-h-[120px]"
               />
-              <Input
-                value={opinionPhotoUrl}
-                onChange={(event) => setOpinionPhotoUrl(event.target.value)}
-                placeholder="Your photo URL"
-              />
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Input
+                    value={opinionPhotoUrl}
+                    onChange={(event) => setOpinionPhotoUrl(event.target.value)}
+                    placeholder="Your photo URL (optional)"
+                    className="flex-1"
+                  />
+                  <label className="cursor-pointer">
+                    <Button variant="outline" asChild disabled={isUploadingOpinionPhoto}>
+                      <span>
+                        {isUploadingOpinionPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                      </span>
+                    </Button>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleOpinionPhotoUpload} />
+                  </label>
+                </div>
+                {opinionPhotoUrl && (
+                  <img src={opinionPhotoUrl} alt="Opinion author" className="w-16 h-16 rounded-full object-cover border border-[var(--border)]" />
+                )}
+              </div>
               <Button onClick={handleSubmitOpinion} disabled={isSubmittingOpinion}>
                 {isSubmittingOpinion ? "Submitting..." : "Submit For Approval"}
               </Button>
