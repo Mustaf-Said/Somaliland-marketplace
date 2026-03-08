@@ -1,30 +1,59 @@
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    // Manually call the update-news endpoint
-    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-    const host = process.env.VERCEL_URL || "localhost:3000";
+    const origin = new URL(request.url).origin;
     const cronSecret = process.env.CRON_SECRET;
     const headers: HeadersInit = {
-      "Content-Type": "application/json",
+      Accept: "application/json",
     };
+
+    const cookie = request.headers.get("cookie");
+    if (cookie) {
+      headers.cookie = cookie;
+    }
 
     if (cronSecret) {
       headers.authorization = `Bearer ${cronSecret}`;
     }
 
-    const response = await fetch(`${protocol}://${host}/api/cron/update-news`, {
+    const response = await fetch(`${origin}/api/cron/update-news`, {
       method: "GET",
       headers,
+      cache: "no-store",
     });
 
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      const raw = await response.text();
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Cron endpoint returned non-JSON response. This usually means site lock/auth blocked the request.",
+          status: response.status,
+          preview: raw.slice(0, 180),
+        },
+        { status: 502 }
+      );
+    }
+
     const data = await response.json();
+
+    if (!response.ok || data?.success === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: data?.error || "Manual update failed",
+          result: data,
+        },
+        { status: response.status || 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
       message: "Manual news update triggered",
-      result: data
+      result: data,
     });
   } catch (error) {
     console.error("[manual-update] Error:", error);

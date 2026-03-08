@@ -42,10 +42,16 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const pathname = request.nextUrl.pathname;
+  const isAuthPath = pathname.startsWith("/login") || pathname.startsWith("/auth");
+  const isNewsUpdateApiPath =
+    pathname.startsWith("/api/manual-update-news") ||
+    pathname.startsWith("/api/cron/update-news");
+
   if (
     !user &&
-    !request.nextUrl.pathname.startsWith("/login") &&
-    !request.nextUrl.pathname.startsWith("/auth") // Allow auth callbacks/endpoints
+    !isAuthPath &&
+    !isNewsUpdateApiPath // Allow manual/cron update endpoints (cron route still checks CRON_SECRET)
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();

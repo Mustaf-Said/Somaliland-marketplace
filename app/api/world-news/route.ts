@@ -67,10 +67,10 @@ export async function GET() {
       .filter((row: ArticleRow) => Boolean(row.title_so || row.title))
       .map((row: ArticleRow) => ({
         title: row.title_so || row.title || "Untitled",
-        description: (row.content_so || row.content || row.title_so || row.title || "")
+        description: (row.content || row.content_so || row.title_so || row.title || "")
           .replace(/<[^>]+>/g, "")
           .slice(0, 220),
-        content: row.content_so || row.content || row.title_so || row.title || "",
+        content: row.content || row.content_so || row.title_so || row.title || "",
         urlToImage: row.image_url || "https://images.unsplash.com/photo-1495020689067-958852a7765e?w=600",
         publishedAt: row.published_at || row.created_at || new Date().toISOString(),
         source: "World News",

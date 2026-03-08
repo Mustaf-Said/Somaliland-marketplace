@@ -8,6 +8,10 @@ type NewsApiArticle = {
   source?: { name?: string | null } | null;
 };
 
+type NormalizeOptions = {
+  preferFullArticle?: boolean;
+};
+
 export type NormalizedArticle = {
   title: string;
   content: string;
@@ -50,6 +54,19 @@ function cleanNewsApiContent(value: string | null | undefined): string {
   }
 
   return value.replace(/\s*\[\+\d+\s+chars\]$/i, "").trim();
+}
+
+function buildPreviewText(article: NewsApiArticle): string {
+  const description = article.description?.trim() || "";
+  const cleanedContent = cleanNewsApiContent(article.content);
+
+  if (description && cleanedContent) {
+    return description === cleanedContent
+      ? description
+      : `${description}\n\n${cleanedContent}`;
+  }
+
+  return cleanedContent || description;
 }
 
 function extractTextFromHtml(html: string): string {
@@ -108,14 +125,21 @@ async function fetchFullArticleText(articleUrl: string): Promise<string | null> 
   }
 }
 
-async function normalizeArticle(article: NewsApiArticle): Promise<NormalizedArticle | null> {
+async function normalizeArticle(
+  article: NewsApiArticle,
+  options: NormalizeOptions = {}
+): Promise<NormalizedArticle | null> {
   const title = article.title?.trim();
   if (!title) {
     return null;
   }
 
-  const preview = cleanNewsApiContent(article.content) || article.description?.trim() || "";
-  const fullText = ENABLE_FULL_ARTICLE_SCRAPE && article.url
+  const preview = buildPreviewText(article);
+  const hasNewsApiTruncation = /\[\+\d+\s+chars\]\s*$/i.test(article.content || "");
+  const shouldTryFullArticle = Boolean(article.url) && (
+    options.preferFullArticle || ENABLE_FULL_ARTICLE_SCRAPE || hasNewsApiTruncation
+  );
+  const fullText = shouldTryFullArticle && article.url
     ? await fetchFullArticleText(article.url)
     : null;
   const content = fullText || preview;
@@ -129,7 +153,11 @@ async function normalizeArticle(article: NewsApiArticle): Promise<NormalizedArti
   };
 }
 
-async function fetchFromNewsApi(path: string, params: Record<string, string>): Promise<NormalizedArticle[]> {
+async function fetchFromNewsApi(
+  path: string,
+  params: Record<string, string>,
+  options: NormalizeOptions = {}
+): Promise<NormalizedArticle[]> {
   const apiKey = getNewsApiKey();
   if (!apiKey) {
     console.error("[newsFetcher] Missing NEWS_API_KEY/WORLDNEWS_API_KEY/NEXT_PUBLIC_NEWS_API_KEY");
@@ -151,7 +179,7 @@ async function fetchFromNewsApi(path: string, params: Record<string, string>): P
     const articles = Array.isArray(json?.articles) ? json.articles : [];
 
     const normalized = await Promise.all(
-      articles.map((article: NewsApiArticle) => normalizeArticle(article))
+      articles.map((article: NewsApiArticle) => normalizeArticle(article, options))
     );
 
     return normalized.filter(
@@ -168,6 +196,9 @@ export async function fetchWorldNews(): Promise<NormalizedArticle[]> {
     category: "general",
     language: "en",
     pageSize: DEFAULT_PAGE_SIZE,
+  }, {
+    // World news should store full body text for translated reading experience.
+    preferFullArticle: true,
   });
 }
 
