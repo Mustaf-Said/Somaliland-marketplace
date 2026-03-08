@@ -5,10 +5,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import moment from "moment";
 import { supabase } from "@/api/supabaseClient";
 import CreateAdForm from "@/components/dashboard/CreateAdForm";
+import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, Loader2, MessageCircle, Star } from "lucide-react";
+import { LayoutDashboard, Loader2, MessageCircle, Star, PencilLine } from "lucide-react";
+import { toast } from "sonner";
 
 const DEFAULT_LISTING_IMAGE_BY_CATEGORY: Record<string, string> = {
   car: "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200",
@@ -33,6 +37,10 @@ function RelativeTime({ date }: { date?: string | null }) {
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const [opinionTitle, setOpinionTitle] = useState("");
+  const [opinionContent, setOpinionContent] = useState("");
+  const [opinionPhotoUrl, setOpinionPhotoUrl] = useState("");
+  const [isSubmittingOpinion, setIsSubmittingOpinion] = useState(false);
 
   const { data: authUser, isLoading: authLoading } = useQuery({
     queryKey: ["dashboard-user"],
@@ -92,8 +100,77 @@ export default function Dashboard() {
 
   const approvedCount = useMemo(() => myAds.filter((item: any) => item.status === "approved").length, [myAds]);
 
+  const { data: myOpinions = [], isLoading: opinionsLoading } = useQuery({
+    queryKey: ["my-opinions", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("articles")
+        .select("id, title, category, created_at")
+        .eq("author_id", userId)
+        .in("category", ["opinion", "opinion_pending"])
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    },
+    initialData: []
+  });
+
   const handleAdSubmitted = () => {
     queryClient.invalidateQueries({ queryKey: ["my-ads", userId] });
+  };
+
+  const handleSubmitOpinion = async () => {
+    if (!userId) {
+      toast.error("Please sign in to create an opinion.");
+      return;
+    }
+
+    if (!opinionTitle.trim() || !opinionContent.trim() || !opinionPhotoUrl.trim()) {
+      toast.error("Please add title, content, and your photo URL.");
+      return;
+    }
+
+    setIsSubmittingOpinion(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        toast.error("Session expired. Please sign in again.");
+        return;
+      }
+
+      const response = await fetch("/api/opinions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          title: opinionTitle.trim(),
+          content: opinionContent.trim(),
+          photoUrl: opinionPhotoUrl.trim()
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        toast.error(result?.error || "Could not submit opinion.");
+        return;
+      }
+
+      toast.success("Opinion submitted for admin approval.");
+      setOpinionTitle("");
+      setOpinionContent("");
+      queryClient.invalidateQueries({ queryKey: ["my-opinions", userId] });
+    } catch (error: any) {
+      toast.error(error?.message || "Could not submit opinion.");
+    } finally {
+      setIsSubmittingOpinion(false);
+    }
   };
 
   return (
@@ -130,6 +207,7 @@ export default function Dashboard() {
         <TabsList className="bg-[var(--bg-secondary)]">
           <TabsTrigger value="ads">My Ads</TabsTrigger>
           <TabsTrigger value="create">Create Ad</TabsTrigger>
+          <TabsTrigger value="opinion">Create Opinion</TabsTrigger>
           <TabsTrigger value="messages">Messages</TabsTrigger>
           <TabsTrigger value="favorites">Favorites</TabsTrigger>
         </TabsList>
@@ -178,6 +256,66 @@ export default function Dashboard() {
           <Card className="border border-[var(--border)]">
             <CardContent className="p-6">
               <CreateAdForm onSuccess={handleAdSubmitted} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="opinion">
+          <Card className="border border-[var(--border)] mb-6">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <PencilLine className="w-5 h-5 text-amber-600" />
+                <h3 className="text-lg font-bold">Submit Opinion</h3>
+              </div>
+              <Input
+                value={opinionTitle}
+                onChange={(event) => setOpinionTitle(event.target.value)}
+                placeholder="Opinion title"
+              />
+              <Textarea
+                value={opinionContent}
+                onChange={(event) => setOpinionContent(event.target.value)}
+                placeholder="Write your opinion"
+                className="min-h-[120px]"
+              />
+              <Input
+                value={opinionPhotoUrl}
+                onChange={(event) => setOpinionPhotoUrl(event.target.value)}
+                placeholder="Your photo URL"
+              />
+              <Button onClick={handleSubmitOpinion} disabled={isSubmittingOpinion}>
+                {isSubmittingOpinion ? "Submitting..." : "Submit For Approval"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border border-[var(--border)]">
+            <CardContent className="p-6">
+              <h3 className="text-lg font-bold mb-4">My Opinion Posts</h3>
+              {opinionsLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-5 h-5 animate-spin text-[var(--text-secondary)]" />
+                </div>
+              ) : myOpinions.length === 0 ? (
+                <p className="text-sm text-[var(--text-secondary)]">No opinion posts yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {myOpinions.map((item: any) => {
+                    const isApproved = item.category === "opinion";
+                    return (
+                      <div key={item.id} className="rounded-lg border border-[var(--border)] p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">{item.title}</p>
+                          <p className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.created_at} /></p>
+                        </div>
+                        <Badge className={isApproved ? "bg-green-100 text-green-800 border-0" : "bg-amber-100 text-amber-800 border-0"}>
+                          {isApproved ? "approved" : "pending"}
+                        </Badge>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

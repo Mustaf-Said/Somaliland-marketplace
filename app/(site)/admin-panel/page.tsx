@@ -126,6 +126,21 @@ export default function AdminPanel() {
     initialData: []
   });
 
+  const { data: pendingOpinions = [], isLoading: loadingOpinions } = useQuery({
+    queryKey: ["admin-pending-opinions"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("articles")
+        .select("id, title, source, image_url, created_at")
+        .eq("category", "opinion_pending")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    },
+    initialData: []
+  });
+
   const pendingUserIds = useMemo(() => {
     const ids = new Set<string>();
     pendingAds.forEach((item: any) => {
@@ -323,6 +338,36 @@ export default function AdminPanel() {
     queryClient.invalidateQueries({ queryKey: ["admin-pending-comments"] });
   };
 
+  const updateOpinionStatus = async (id: number, status: "approved" | "rejected") => {
+    if (status === "approved") {
+      const { error } = await supabase
+        .from("articles")
+        .update({ category: "opinion", published_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("category", "opinion_pending");
+
+      if (error) {
+        toast.error("Failed to approve opinion.");
+        return;
+      }
+    } else {
+      const { error } = await supabase
+        .from("articles")
+        .delete()
+        .eq("id", id)
+        .eq("category", "opinion_pending");
+
+      if (error) {
+        toast.error("Failed to reject opinion.");
+        return;
+      }
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["admin-pending-opinions"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-news"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="flex items-center gap-3 mb-8">
@@ -356,6 +401,7 @@ export default function AdminPanel() {
           <TabsTrigger value="publish">Publish News</TabsTrigger>
           <TabsTrigger value="manage">Manage News</TabsTrigger>
           <TabsTrigger value="ads">Approve Ads</TabsTrigger>
+          <TabsTrigger value="opinions">Approve Opinions</TabsTrigger>
           <TabsTrigger value="comments">Approve Comments</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
         </TabsList>
@@ -489,6 +535,47 @@ export default function AdminPanel() {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="opinions">
+          {loadingOpinions ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--text-secondary)]" />
+            </div>
+          ) : pendingOpinions.length === 0 ? (
+            <div className="text-center py-16 text-[var(--text-secondary)]">
+              <MessageSquare className="w-12 h-12 mx-auto opacity-30 mb-3" />
+              <p>No pending opinions to review</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {pendingOpinions.map((item: any) => (
+                <div key={item.id} className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-4 flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 border border-[var(--border)]">
+                    <img
+                      src={item.image_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=120"}
+                      alt={item.source || "Author"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-sm truncate">{item.title}</p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
+                      by {item.source || "Anonymous"} • <RelativeTime date={item.created_at} />
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="bg-green-500 hover:bg-green-600 text-white" onClick={() => updateOpinionStatus(item.id, "approved")}>
+                      <CheckCircle className="w-4 h-4 mr-1" /> Approve
+                    </Button>
+                    <Button size="sm" variant="outline" className="text-red-600" onClick={() => updateOpinionStatus(item.id, "rejected")}>
+                      <XCircle className="w-4 h-4 mr-1" /> Reject
+                    </Button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </TabsContent>

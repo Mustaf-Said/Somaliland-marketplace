@@ -177,9 +177,58 @@ type NewsGridProps = {
   articles: any[];
   viewAllPage?: string;
   tagColor?: string;
+  opinions?: OpinionItem[];
+  showOpinionPanel?: boolean;
 };
 
-export default function NewsGrid({ title, articles, viewAllPage, tagColor }: NewsGridProps) {
+type OpinionItem = {
+  id: number;
+  title: string;
+  content?: string;
+  authorName: string;
+  authorPhoto: string;
+  date: string;
+};
+
+function OpinionSidebar({ initialOpinions }: { initialOpinions: OpinionItem[] }) {
+  const [opinions, setOpinions] = useState<OpinionItem[]>(initialOpinions);
+
+  useEffect(() => {
+    setOpinions(initialOpinions);
+  }, [initialOpinions]);
+
+  return (
+    <aside className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-5 h-fit">
+      <h3 className="font-black text-xl text-[var(--text-primary)] mb-4 flex items-center gap-2">
+        <div className="w-1 h-6 rounded-full bg-amber-500" />
+        Opinion
+      </h3>
+
+      <div className="space-y-4 mb-5">
+        {opinions.slice(0, 4).map((item) => (
+          <article key={item.id} className="flex gap-3 pb-3 border-b border-[var(--border)] last:border-b-0 last:pb-0">
+            <img
+              src={item.authorPhoto}
+              alt={item.authorName}
+              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[var(--text-primary)] line-clamp-2">{item.title}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                {item.authorName} | <RelativeTime date={item.date} />
+              </p>
+            </div>
+          </article>
+        ))}
+        {opinions.length === 0 && (
+          <p className="text-xs text-[var(--text-secondary)]">No approved opinions yet.</p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+export default function NewsGrid({ title, articles, viewAllPage, tagColor, opinions = [], showOpinionPanel = false }: NewsGridProps) {
   const [selectedArticle, setSelectedArticle] = useState<any>(null);
 
   if (!articles || articles.length === 0) return null;
@@ -200,15 +249,18 @@ export default function NewsGrid({ title, articles, viewAllPage, tagColor }: New
           </Link>
         )}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {articles.slice(0, 6).map((article, i) => (
-          <NewsCard
-            key={i}
-            article={article}
-            index={i}
-            onClick={() => setSelectedArticle(article)}
-          />
-        ))}
+      <div className={showOpinionPanel ? "grid grid-cols-1 lg:grid-cols-3 gap-6 items-start" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
+        <div className={showOpinionPanel ? "lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:col-span-3"}>
+          {articles.slice(0, showOpinionPanel ? 2 : 6).map((article, i) => (
+            <NewsCard
+              key={i}
+              article={article}
+              index={i}
+              onClick={() => setSelectedArticle(article)}
+            />
+          ))}
+        </div>
+        {showOpinionPanel && <OpinionSidebar initialOpinions={opinions} />}
       </div>
       {selectedArticle && (
         <ArticleModal article={selectedArticle} onClose={() => setSelectedArticle(null)} />

@@ -109,10 +109,11 @@ async function getApprovedListings(category: AnnouncementCategory, limit = 6): P
 }
 
 export default async function Home() {
-  const [localRows, worldRows, sportRows, carListings, houseListings, landListings, otherListings] = await Promise.all([
+  const [localRows, worldRows, sportRows, opinionRows, carListings, houseListings, landListings, otherListings] = await Promise.all([
     getArticles("local", 10),
     getArticles("world", 12),
     getArticles("sport", 12),
+    getArticles("opinion", 12),
     getApprovedListings("car"),
     getApprovedListings("house"),
     getApprovedListings("land"),
@@ -176,6 +177,17 @@ export default async function Home() {
     date: n.publishedAt,
   }));
 
+  const opinions = (opinionRows || [])
+    .filter((row) => Boolean(row.title))
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      content: row.content || "",
+      authorName: row.source || "Anonymous",
+      authorPhoto: row.image_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200",
+      date: row.published_at || row.created_at || new Date().toISOString(),
+    }));
+
   return (
     <div>
       <HeroSlider localNews={localNews} worldNews={worldNews} footballNews={footballNews} />
@@ -187,7 +199,7 @@ export default async function Home() {
           <CurrencyWidget />
         </div>
 
-        <NewsGrid title="Local News" articles={formatLocal} viewAllPage="LocalNews" tagColor="bg-amber-500" />
+        <NewsGrid title="Local News" articles={formatLocal} viewAllPage="LocalNews" tagColor="bg-amber-500" opinions={opinions} showOpinionPanel />
         <NewsGrid title="World News" articles={formatWorld} viewAllPage="WorldNews" tagColor="bg-blue-600" />
         <NewsGrid title="Football News" articles={formatFootball} viewAllPage="FootballNews" tagColor="bg-green-600" />
 
