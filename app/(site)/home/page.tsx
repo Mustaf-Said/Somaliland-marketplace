@@ -135,7 +135,7 @@ export default async function Home() {
     .filter((row) => Boolean(row.title_so || row.title))
     .map((row) => ({
       title: row.title_so || row.title || "",
-      description: row.content_so || row.content || row.title_so || row.title || "",
+      description: row.content || row.content_so || row.title_so || row.title || "",
       urlToImage: row.image_url,
       publishedAt: row.published_at,
     }));
