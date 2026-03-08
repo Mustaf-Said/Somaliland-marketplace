@@ -166,6 +166,7 @@ export default function Dashboard() {
       toast.success("Opinion submitted for admin approval.");
       setOpinionTitle("");
       setOpinionContent("");
+      setOpinionPhotoUrl("");
       queryClient.invalidateQueries({ queryKey: ["my-opinions", userId] });
     } catch (error: any) {
       toast.error(error?.message || "Could not submit opinion.");
@@ -324,11 +325,11 @@ export default function Dashboard() {
                 className="min-h-[120px]"
               />
               <div className="space-y-2">
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <Input
                     value={opinionPhotoUrl}
                     onChange={(event) => setOpinionPhotoUrl(event.target.value)}
-                    placeholder="Your photo URL (optional)"
+                    placeholder="Paste photo URL (optional)"
                     className="flex-1"
                   />
                   <label className="cursor-pointer">
@@ -339,6 +340,11 @@ export default function Dashboard() {
                     </Button>
                     <input type="file" accept="image/*" className="hidden" onChange={handleOpinionPhotoUpload} />
                   </label>
+                  {opinionPhotoUrl && (
+                    <Button type="button" variant="outline" onClick={() => setOpinionPhotoUrl("")}>
+                      Remove photo
+                    </Button>
+                  )}
                 </div>
                 {opinionPhotoUrl && (
                   <img src={opinionPhotoUrl} alt="Opinion author" className="w-16 h-16 rounded-full object-cover border border-[var(--border)]" />
