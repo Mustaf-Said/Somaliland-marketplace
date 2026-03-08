@@ -301,10 +301,10 @@ export default function NewsPageLayout({
 
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-8">
-        <div className={`w-1.5 h-10 rounded-full ${tagColor || "bg-amber-500"}`} />
-        <h1 className="text-3xl md:text-4xl font-black text-[var(--text-primary)]">{title}</h1>
+    <div className="max-w-7xl mx-auto px-4 md:py-8">
+      <div className="flex items-center gap-3 md:mb-8">
+        <div className={`w-1.5 h-6 md:h-10 rounded-full ${tagColor || "bg-amber-500"}`} />
+        <h1 className="text-2xl py-2 md:text-4xl font-black text-[var(--text-primary)]">{title}</h1>
       </div>
 
       <FeaturedStory article={featured} onReadMore={() => setSelectedArticle(featured)} />
