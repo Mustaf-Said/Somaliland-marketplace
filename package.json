@@ -79,13 +79,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
-<<<<<<< HEAD
     "@types/node": "22.19.15",
     "@types/react": "18.3.28",
-=======
-    "@types/node": "^22.13.5",
-    "@types/react": "^18.2.66",
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
     "@types/react-dom": "^18.2.22",
     "autoprefixer": "^10.4.20",
     "baseline-browser-mapping": "^2.8.32",
@@ -97,10 +92,6 @@
     "globals": "^15.14.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
-<<<<<<< HEAD
     "typescript": "5.9.3"
-=======
-    "typescript": "^5.8.2"
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
   }
 }

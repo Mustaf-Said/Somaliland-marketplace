@@ -124,7 +124,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       label: "News", icon: Newspaper, children: [
         { label: "Local News", page: "LocalNews" },
         { label: "World News", page: "WorldNews" },
-<<<<<<< HEAD
       ],
     },
     {
@@ -133,12 +132,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         { label: "Football News", page: "FootballNews" },
       ],
     },
-=======
-        { label: "Football News", page: "FootballNews" },
-      ],
-    },
-    { label: "Live Scores", page: "LiveScores", icon: Trophy },
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
     {
       label: "Marketplace", icon: ShoppingBag, children: [
         { label: "Cars", page: "MarketplaceCars" },

@@ -21,8 +21,7 @@ export default function LiveScoresWidget() {
       }
       setLoading(false);
     }
-<<<<<<< HEAD
-    
+
     fetchScores();
 
     // Auto-refresh every 5 minutes (300,000 ms)
@@ -41,11 +40,6 @@ export default function LiveScoresWidget() {
     }
   };
 
-=======
-    fetchScores();
-  }, []);
-
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
   if (loading) {
     return (
       <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-6 flex items-center justify-center h-48">
@@ -90,13 +84,9 @@ export default function LiveScoresWidget() {
               </div>
               <span className="font-medium flex-1 truncate text-right">{m.away_team}</span>
             </div>
-<<<<<<< HEAD
             <p className="text-[10px] text-[var(--text-secondary)] mt-1 text-center">
               {m.status} {m.time && `• ${formatKickoffTime(m.time)}`}
             </p>
-=======
-            <p className="text-[10px] text-[var(--text-secondary)] mt-1 text-center">{m.status} {m.time && `• ${m.time}`}</p>
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
           </div>
         ))}
       </div>
