@@ -203,6 +203,7 @@ export async function fetchWorldNews(): Promise<NormalizedArticle[]> {
 }
 
 export async function fetchFootballNews(): Promise<NormalizedArticle[]> {
+<<<<<<< HEAD
   const europeanLeagues = [
     "Premier League",
     "La Liga",
@@ -252,4 +253,12 @@ export async function fetchFootballNews(): Promise<NormalizedArticle[]> {
              content.includes("football");
     })
     .slice(0, 12);
+=======
+  return fetchFromNewsApi("everything", {
+    q: "football OR soccer",
+    language: "en",
+    sortBy: "publishedAt",
+    pageSize: DEFAULT_PAGE_SIZE,
+  });
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
 }

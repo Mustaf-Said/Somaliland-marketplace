@@ -3,10 +3,13 @@
     {
       "path": "/api/cron/update-news",
       "schedule": "0 18 * * *"
+<<<<<<< HEAD
     },
     {
       "path": "/api/cron/update-live-scores",
       "schedule": "*/5 * * * *"
+=======
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
     }
   ]
 }

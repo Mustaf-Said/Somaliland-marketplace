@@ -5,6 +5,7 @@ import { Trophy, Circle, Loader2, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+<<<<<<< HEAD
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type MatchRow = {
@@ -50,10 +51,18 @@ export default function LiveScores() {
   const [loading, setLoading] = useState(true);
   const [filterLeague, setFilterLeague] = useState("all");
   const [showEuropeanOnly, setShowEuropeanOnly] = useState(false);
+=======
+
+export default function LiveScores() {
+  const [matches, setMatches] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterLeague, setFilterLeague] = useState("all");
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
 
   const fetchScores = async () => {
     setLoading(true);
     try {
+<<<<<<< HEAD
       const [matchesRes, fixturesRes] = await Promise.all([
         fetch("/api/live-scores", { cache: "no-store" }),
         fetch("/api/fixtures", { cache: "no-store" }),
@@ -70,10 +79,19 @@ export default function LiveScores() {
       console.error(e);
       setMatches([]);
       setFixtures([]);
+=======
+      const res = await fetch("/api/live-scores");
+      const data = await res.json();
+      setMatches(data.matches || []);
+    } catch (e) {
+      console.error(e);
+      setMatches([]);
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
     }
     setLoading(false);
   };
 
+<<<<<<< HEAD
   useEffect(() => {
     fetchScores();
     // Auto-refresh every 5 minutes (300,000 ms)
@@ -120,6 +138,12 @@ export default function LiveScores() {
 
   const filtered = byRegion(byLeague(matches));
   const filteredFixtures = byRegion(byLeague(fixtures));
+=======
+  useEffect(() => { fetchScores(); }, []);
+
+  const leagues = ["all", ...new Set(matches.map((m) => m.league).filter(Boolean))];
+  const filtered = filterLeague === "all" ? matches : matches.filter((m) => m.league === filterLeague);
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -140,6 +164,7 @@ export default function LiveScores() {
       </div>
 
       <div className="mb-6">
+<<<<<<< HEAD
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <Select value={filterLeague} onValueChange={setFilterLeague}>
             <SelectTrigger className="w-full md:w-64">
@@ -160,6 +185,18 @@ export default function LiveScores() {
             {showEuropeanOnly ? "Showing EU Leagues" : "Show EU Leagues"}
           </Button>
         </div>
+=======
+        <Select value={filterLeague} onValueChange={setFilterLeague}>
+          <SelectTrigger className="w-64">
+            <SelectValue placeholder="Filter by League" />
+          </SelectTrigger>
+          <SelectContent>
+            {leagues.map((l) => (
+              <SelectItem key={l} value={l}>{l === "all" ? "All Leagues" : l}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
       </div>
 
       {loading ? (
@@ -188,14 +225,19 @@ export default function LiveScores() {
                     <span className="text-xs font-bold text-[var(--text-secondary)]">Full Time</span>
                   )}
                   {!m.status?.toUpperCase().includes("LIVE") && m.status?.toUpperCase() !== "FT" && (
+<<<<<<< HEAD
                     <span className="text-xs text-[var(--text-secondary)]">
                       {m.status} {formatKickoffTime(m.time)}
                     </span>
+=======
+                    <span className="text-xs text-[var(--text-secondary)]">{m.status} {m.minute}</span>
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
                   )}
                 </div>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex-1">
+<<<<<<< HEAD
                   <p className="font-bold text-[var(--text-primary)] text-lg">{m.home_team}</p>
                 </div>
                 <div className="flex flex-col items-center gap-1 px-4">
@@ -250,6 +292,22 @@ export default function LiveScores() {
               </TableBody>
             </Table>
           </div>
+=======
+                  <p className="font-bold text-[var(--text-primary)]">{m.home_team}</p>
+                </div>
+                <div className="flex items-center gap-3 px-6 py-2 bg-[var(--bg-secondary)] rounded-xl">
+                  <span className="text-2xl font-black text-[var(--text-primary)]">{m.home_score ?? "-"}</span>
+                  <span className="text-lg text-[var(--text-secondary)]">-</span>
+                  <span className="text-2xl font-black text-[var(--text-primary)]">{m.away_score ?? "-"}</span>
+                </div>
+                <div className="flex-1 text-right">
+                  <p className="font-bold text-[var(--text-primary)]">{m.away_team}</p>
+                </div>
+              </div>
+              {m.stadium && <p className="text-[10px] text-[var(--text-secondary)] mt-2 text-center">{m.stadium}</p>}
+            </motion.div>
+          ))}
+>>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
         </div>
       )}
     </div>
