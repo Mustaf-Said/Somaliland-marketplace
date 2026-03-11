@@ -6,29 +6,29 @@ import Providers from "./providers";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://raygalroyal.com"),
+  metadataBase: new URL("https://somaliland.nu"),
 
   title: {
-    default: "Raygal Royal",
+    default: "Somaliland",
     template: "%s | Raygal Royal",
   },
 
   description:
-    "Raygal Royal is a news, marketplace, and live information platform delivering trusted updates.",
+    "Somaliland.nu is a news, marketplace, and live information platform delivering trusted updates.",
 
   keywords: [
     "Somali news",
-    "Raygal Royal",
+    "Wararka somaliland",
     "Somalia updates",
-    "Marketplace Somalia",
+    "Marketplace Somaliland",
   ],
 
   openGraph: {
-    title: "Raygal Royal",
+    title: "Somaliland",
     description:
       "News, marketplace, and live information platform.",
-    url: "https://raygalroyal.com",
-    siteName: "Raygal Royal",
+    url: "https://somaliland.nu",
+    siteName: "Somaliland",
     images: [
       {
         url: "/logo2.png",
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Raygal Royal",
+    title: "Somaliland",
     description:
       "News, marketplace, and live information platform.",
     images: ["/logo2.png"],
@@ -67,12 +67,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "NewsMediaOrganization",
-              name: "Raygal Royal",
-              url: "https://raygalroyal.com",
-              logo: "https://raygalroyal.com/logo2.png",
+              name: "Somaliland",
+              url: "https://Somaliland.nu",
+              logo: "https://Somaliland.com/logo2.png",
               sameAs: [
-                "https://facebook.com/raygalroyal",
-                "https://twitter.com/raygalroyal"
+                "https://facebook.com/Somaliland.nu",
+                "https://twitter.com/Somaliland.nu"
               ],
             }),
           }}
