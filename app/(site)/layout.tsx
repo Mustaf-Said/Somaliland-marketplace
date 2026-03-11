@@ -405,7 +405,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="border-t border-white/10 mt-10 pt-6 text-center text-xs">
-              © {new Date().getFullYear()} <Link href={"https://raygalroyal.vercel.app/"} target="_blank" className=" hover:text-amber-400 font-bold">RaygalRoyal</Link> News & Market. All rights reserved.
+              © {new Date().getFullYear()} <Link href={"https://somaliland.vercel.app/"} target="_blank" className=" hover:text-amber-400 font-bold">RaygalRoyal</Link> News & Market. All rights reserved.
             </div>
           </div>
         </footer>

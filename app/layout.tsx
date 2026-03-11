@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
   title: {
     default: "Somaliland",
-    template: "%s | Raygal Royal",
+    template: "%s | Somaliland",
   },
 
   description:
