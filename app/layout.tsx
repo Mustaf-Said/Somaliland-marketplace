@@ -55,7 +55,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="so-SO">
+    <html lang="so">
 
       <body>
         <Providers>
@@ -68,11 +68,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               "@context": "https://schema.org",
               "@type": "NewsMediaOrganization",
               name: "Somaliland",
-              url: "https://Somaliland.nu",
-              logo: "https://Somaliland.com/logo2.png",
+              url: "https://somaliland.nu",
+              logo: "https://somaliland.nu/logo2.png",
               sameAs: [
-                "https://facebook.com/Somaliland.nu",
-                "https://twitter.com/Somaliland.nu"
+                "https://facebook.com/somaliland.nu",
+                "https://twitter.com/somaliland.nu"
               ],
             }),
           }}
