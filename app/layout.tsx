@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   },
 
   description:
-    "Somaliland.nu is a news, marketplace, and live information platform delivering trusted updates.",
+    "Somaliland is a news, marketplace, and live information platform delivering trusted updates.",
 
   keywords: [
     "Somali news",
