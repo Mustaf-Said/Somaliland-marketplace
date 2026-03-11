@@ -203,62 +203,10 @@ export async function fetchWorldNews(): Promise<NormalizedArticle[]> {
 }
 
 export async function fetchFootballNews(): Promise<NormalizedArticle[]> {
-<<<<<<< HEAD
-  const europeanLeagues = [
-    "Premier League",
-    "La Liga",
-    "Serie A",
-    "Bundesliga",
-    "Ligue 1",
-    "Champions League",
-    "Europa League",
-    "UEFA",
-    "FIFA",
-    "Real Madrid",
-    "Barcelona",
-    "Manchester United",
-    "Liverpool",
-    "Manchester City",
-    "Arsenal",
-    "Chelsea",
-    "Bayern Munich",
-    "Juventus",
-    "PSG",
-    "Paris Saint-Germain"
-  ];
-
-  const q = `("Premier League" OR "La Liga" OR "Serie A" OR "Bundesliga" OR "Ligue 1" OR "Champions League" OR "Europa League" OR "soccer") AND (football OR soccer)`;
-
-  const articles = await fetchFromNewsApi("everything", {
-    q,
-    language: "en",
-    sortBy: "publishedAt",
-    pageSize: "30", // Fetch more to allow for filtering
-  });
-
-  // Filter to ensure relevance to European football and exclude other sports
-  return articles
-    .filter(article => {
-      const content = (article.title + " " + article.content).toLowerCase();
-      
-      // Exclude common non-European football terms
-      const excludeTerms = ["nfl", "mlb", "nba", "basketball", "baseball", "american football", "hockey", "cricket"];
-      if (excludeTerms.some(term => content.includes(term))) {
-        return false;
-      }
-
-      // Must mention at least one European league or team or general soccer terms
-      return europeanLeagues.some(league => content.includes(league.toLowerCase())) || 
-             content.includes("soccer") || 
-             content.includes("football");
-    })
-    .slice(0, 12);
-=======
   return fetchFromNewsApi("everything", {
     q: "football OR soccer",
     language: "en",
     sortBy: "publishedAt",
     pageSize: DEFAULT_PAGE_SIZE,
   });
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
 }

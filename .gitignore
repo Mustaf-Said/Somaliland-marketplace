@@ -29,7 +29,4 @@ dist-ssr
 
 .env
 .next
-<<<<<<< HEAD
-.GEMINI.md
-=======
->>>>>>> b2debe2370c7a502b0b4f3a806e526eab285054b
+.next-env.d.ts
