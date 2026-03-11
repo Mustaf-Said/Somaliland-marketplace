@@ -212,7 +212,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                   height={100}
                   className="md:h-40 w-auto object-contain drop-shadow-sm mt-3 py-4"
                   priority
-                  alt="RaygalRoyal Logo"
+                  alt="Somaliland Logo"
                 />
               </Link>
 
@@ -374,7 +374,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     <Link
                       href={"/"}
                       className="hover:text-amber-400 transition-colors">
-                      RaygalRoyal
+                      Somaliland
                     </Link>
                   </span>
                 </div>
@@ -405,7 +405,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="border-t border-white/10 mt-10 pt-6 text-center text-xs">
-              © {new Date().getFullYear()} <Link href={"https://somaliland.vercel.app/"} target="_blank" className=" hover:text-amber-400 font-bold">RaygalRoyal</Link> News & Market. All rights reserved.
+              © {new Date().getFullYear()} <Link href={"https://somaliland.vercel.app/"} target="_blank" className=" hover:text-amber-400 font-bold">Somaliland</Link> News & Market. All rights reserved.
             </div>
           </div>
         </footer>
