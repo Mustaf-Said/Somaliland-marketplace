@@ -1,135 +1,85 @@
-# Fix Live Scores Not Displaying and Add Match Schedule Table
+There are issues in the **Create Job Ad** and **Create Job Seeker Ad** forms that need to be fixed.
 
-The football news page is working correctly.
-However, the **Live Scores page is not displaying any matches** and only shows the fallback message:
+Project stack:
+Next.js 15 (App Router), TypeScript, Tailwind, Supabase backend.
 
-"Match data unavailable – Please try again later."
-
-You need to debug and fix the problem.
+Both forms currently have two problems.
 
 ---
 
-# 1. Debug the Live Scores API
+PROBLEM 1 — Console error from Toast component
 
-Route:
-/live-scores
+When submitting the form this error appears:
 
-The backend uses the SportMonks Football API.
+Error:
+Unknown event handler property `onOpenChange`. It will be ignored.
 
-Example endpoint:
+Stack trace shows:
 
-https://api.sportmonks.com/v3/football/fixtures
+components/ui/toast.tsx
+components/ui/toaster.tsx
+app/providers.tsx
 
-Check the following issues:
+The error points to this code:
 
-1. Verify that the API request is working.
-2. Log the raw API response.
-3. Confirm that `payload.data` contains matches.
-4. Ensure the following relations are included:
+<div
+  ref={ref}
+  className={cn(toastVariants({ variant }), className)}
+  {...props}
+/>
 
-participants
-league
-scores
-state
+Tasks:
 
-Correct query example:
-
-/v3/football/fixtures?filter[date]=TODAY&include=participants;league;scores;state
-
-If the API response structure is different, update the parsing logic.
-
----
-
-# 2. Fix Score Parsing
-
-SportMonks often returns scores in multiple objects.
-
-Make sure the system correctly extracts:
-
-home team
-away team
-home score
-away score
-
-Handle cases where the match has not started yet.
+1. Find why `onOpenChange` is being passed to a `<div>`.
+2. Remove or correctly handle the invalid prop.
+3. Ensure the toast system works correctly with Next.js 15 and React 18/19.
+4. The toast component should only pass valid DOM props to `<div>`.
 
 ---
 
-# 3. Add Match Schedule (Fixtures Table)
+PROBLEM 2 — Forms fail on submit
 
-Create a **fixtures schedule table** showing upcoming matches.
+Both forms show validation or submission errors when clicking **Submit**.
 
-New page:
+Forms affected:
 
-/fixtures
+- Create Job Ad
+- Create Job Seeker Ad
 
-Fetch matches starting **from today forward**.
+Tasks:
 
-Example API query:
-
-/v3/football/fixtures?filter[date_from]=TODAY&include=participants;league
-
-Display in a table:
-
-League
-Home Team
-Away Team
-Kickoff Time
-Match Status
-
-Example UI:
-
-Premier League
-Arsenal vs Chelsea
-20:45
-Scheduled
+1. Fix the form submission logic.
+2. Ensure proper validation.
+3. Ensure the Supabase insert request works correctly.
+4. Display success or error messages using the toast system.
 
 ---
 
-# 4. Allow Users to Select Matches on the Same Day
+PROBLEM 3 — Image upload not working
 
-If multiple matches are played on the same day:
+Photo upload does not work in either form.
 
-Provide a **dropdown or filter** so users can choose which match to view.
+Requirements:
 
-Example:
+- Photo upload should be optional.
+- If a photo is selected, it should upload to **Supabase Storage**.
+- After upload, store the public URL in `photo_url`.
+- If no photo is selected, submission should still work.
 
-All Leagues
-Premier League
-La Liga
-Champions League
+Tasks:
 
-Users should also be able to filter matches by league.
-
----
-
-# 5. Live Score Updates
-
-Live scores should update automatically every **5 minutes**.
-
-Use:
-
-revalidate: 300
-
-or implement frontend polling every 5 minutes.
+1. Fix the file input handling.
+2. Upload the file to Supabase Storage.
+3. Generate a public URL.
+4. Save the URL to the database.
 
 ---
 
-# 6. Error Handling
+EXPECTED RESULT
 
-If the API fails:
+- Both forms submit successfully.
+- Toast notifications work correctly.
+- Optional photo upload works.
+- No console errors appear.
 
-- log the error
-- return fallback data
-- prevent the UI from breaking
-
----
-
-# Goal
-
-Create a **working football live score system** that:
-
-- displays today's matches
-- updates every 5 minutes
-- supports multiple leagues
-- includes a fixtures schedule page for upcoming matches.
+Please debug the existing implementation and fix the issues rather than rewriting the entire system.

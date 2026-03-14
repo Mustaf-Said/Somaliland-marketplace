@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { supabase } from "@/api/supabaseClient";
 import {
-  Home, Newspaper, Trophy, ShoppingBag,
+  Home, Newspaper, Trophy, ShoppingBag, Briefcase,
   User, LogOut, Menu, X, ChevronDown, Sun, Moon,
   LayoutDashboard, Shield,
   Fullscreen,
@@ -138,6 +138,12 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         { label: "Houses", page: "MarketplaceHouses" },
         { label: "Land", page: "MarketplaceLand" },
         { label: "Other", page: "MarketplaceOther" },
+      ],
+    },
+    {
+      label: "Jobs", icon: Briefcase, children: [
+        { label: "Find Job", page: "Jobs/FindJob" },
+        { label: "Find Employee", page: "Jobs/FindEmployee" },
       ],
     },
   ];
