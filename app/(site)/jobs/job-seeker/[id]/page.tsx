@@ -6,14 +6,20 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
 
-export default async function JobSeekerDetailsPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default async function JobSeekerDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const seekerId = Number(id);
+
+  if (!Number.isFinite(seekerId)) {
+    notFound();
+  }
+
   const supabase = getSupabaseServer();
 
   const { data: seeker, error } = await supabase
     .from("job_seeker_ads")
     .select("*")
-    .eq("id", id)
+    .eq("id", seekerId)
     .single();
 
   if (error || !seeker) {
