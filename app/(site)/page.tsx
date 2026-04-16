@@ -4,7 +4,7 @@ import HeroSlider from "@/components/home/HeroSlider";
 import NewsGrid from "@/components/home/NewsGrid";
 import WeatherWidget from "@/components/home/WeatherWidget";
 import CurrencyWidget from "@/components/home/CurrencyWidget";
-import LiveScoresWidget from "@/components/home/LiveScoresWidget";
+import LiveScoresWidget from "@/components/live-football/live-score-widget";
 import ListingCard from "@/components/marketplace/ListingCard";
 import type { Database } from "@/lib/database.types";
 import { ArrowRight } from "lucide-react";
