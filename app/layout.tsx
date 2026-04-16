@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://sahal.one"),
 
   title: {
-    default: "Somaliland",
+    default: "Sahal News&marketplace",
     template: "%s | Somaliland",
   },
 
