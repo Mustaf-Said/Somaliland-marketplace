@@ -6,7 +6,7 @@ import Providers from "./providers";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://somaliland.nu"),
+  metadataBase: new URL("https://sahal.one"),
 
   title: {
     default: "Somaliland",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   },
 
   description:
-    "Somaliland is a news, marketplace, and live information platform delivering trusted updates.",
+    "Sahal is a news, marketplace, and live information platform delivering trusted updates.",
 
   keywords: [
     "Somali news",
@@ -24,14 +24,14 @@ export const metadata: Metadata = {
   ],
 
   openGraph: {
-    title: "Somaliland",
+    title: "Sahal",
     description:
       "News, marketplace, and live information platform.",
-    url: "https://somaliland.nu",
-    siteName: "Somaliland",
+    url: "https://sahal.one",
+    siteName: "Sahal",
     images: [
       {
-        url: "/logo2.png",
+        url: "/sahal.png",
         width: 1200,
         height: 630,
       },
@@ -42,14 +42,14 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Somaliland",
+    title: "Sahal",
     description:
       "News, marketplace, and live information platform.",
-    images: ["/logo2.png"],
+    images: ["/sahal.png"],
   },
 
   icons: {
-    icon: "/logo2.png",
+    icon: "/sahal.png",
   },
 };
 
@@ -68,11 +68,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               "@context": "https://schema.org",
               "@type": "NewsMediaOrganization",
               name: "Somaliland",
-              url: "https://somaliland.nu",
-              logo: "https://somaliland.nu/logo2.png",
+              url: "https://sahal.one",
+              logo: "https://sahal.one/sahal.png",
               sameAs: [
-                "https://facebook.com/somaliland.nu",
-                "https://twitter.com/somaliland.nu"
+                "https://facebook.com/sahal.one",
+                "https://twitter.com/sahal.one"
               ],
             }),
           }}

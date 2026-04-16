@@ -213,12 +213,12 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               <Link href={createPageUrl("Home")} className="flex items-center h-full">
 
                 <Image
-                  src={"/logo22.png"}
+                  src={"/sahal.png"}
                   width={100}
                   height={100}
                   className="md:h-40 w-auto object-contain drop-shadow-sm mt-3 py-4"
                   priority
-                  alt="Somaliland Logo"
+                  alt="Sahal Logo"
                 />
               </Link>
 
