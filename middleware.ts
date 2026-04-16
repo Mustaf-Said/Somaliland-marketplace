@@ -1,3 +1,4 @@
+/*
 import { type NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { updateSession } from "./utils/supabase/middleware";
@@ -22,13 +23,57 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
-     */
+    
+    //   * Match all request paths except for the ones starting with:
+    //  * - _next/static (static files)
+     // * - _next/image (image optimization files)
+    // * - favicon.ico (favicon file)
+    //  * Feel free to modify this pattern to include more paths.
+     
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
+};
+*/
+
+import { type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { updateSession } from "./utils/supabase/middleware";
+
+export async function middleware(request: NextRequest) {
+
+  const pathname = request.nextUrl.pathname;
+
+  // Never gate cron endpoints
+  if (pathname.startsWith("/api/cron/")) {
+    return NextResponse.next();
+  }
+
+  // Allow public routes even if SITE_LOCK=true
+  const publicRoutes = [
+    "/world-news",
+    "/_next",
+    "/favicon.ico",
+    "/api"
+  ];
+
+  const isPublic = publicRoutes.some(route =>
+    pathname.startsWith(route)
+  );
+
+  if (isPublic) {
+    return NextResponse.next();
+  }
+
+  // If site lock enabled → protect everything else
+  if (process.env.SITE_LOCK === "true") {
+    return await updateSession(request);
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
