@@ -209,7 +209,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
 
         <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-[var(--bg-primary)]/95 backdrop-blur-xl shadow-lg" : "bg-[var(--bg-primary)] shadow-sm"}`}>
           <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-center justify-between h-16 ">
+            <div className="flex items-center justify-between h-12 md:h-14 lg:h-16 ">
               <Link href={createPageUrl("Home")} className="flex items-center h-full">
 
                 <Image
