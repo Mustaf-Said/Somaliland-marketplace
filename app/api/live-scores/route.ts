@@ -2,10 +2,25 @@ import { NextResponse } from "next/server";
 import {
   fetchLiveScores,
   fetchWeeklyFixtures,
-  mapSportMonksFixtureToWidgetMatch,
-  mapSportMonksLiveScoreToWidgetMatch,
 } from "@/lib/sportmonks";
 import { readCachedFixtures, readCachedLiveMatches } from "@/lib/liveScoresCache";
+
+type WidgetMatch = {
+  fixture_id: number;
+  home_team: string;
+  home_logo: string;
+  away_team: string;
+  away_logo: string;
+  home_score: number | null;
+  away_score: number | null;
+  league: string;
+  league_logo: string;
+  status: string;
+  time: string;
+  minute: string;
+  stadium: string;
+  events: unknown[];
+};
 
 const isLiveStatus = (status?: string) => {
   const value = String(status || "").toLowerCase();
@@ -120,21 +135,49 @@ export async function GET() {
       return NextResponse.json({ matches: fallbackMatches }, { status: 200 });
     }
 
-    let liveMatches: ReturnType<typeof mapSportMonksLiveScoreToWidgetMatch>[] = [];
+    let liveMatches: WidgetMatch[] = [];
     try {
-      liveMatches = (await fetchLiveScores(apiKey, "participants;league;scores;events;state")).map(
-        mapSportMonksLiveScoreToWidgetMatch
-      );
+      liveMatches = (await fetchLiveScores(apiKey, "participants;league;scores;events;state")).map((match) => ({
+        fixture_id: match.fixtureId,
+        home_team: match.teams.home.name,
+        home_logo: match.teams.home.logo,
+        away_team: match.teams.away.name,
+        away_logo: match.teams.away.logo,
+        home_score: match.goals.home,
+        away_score: match.goals.away,
+        league: match.league.name,
+        league_logo: match.league.logo,
+        status: match.status,
+        time: match.time,
+        minute: typeof match.elapsed === "number" ? String(match.elapsed) : "",
+        stadium: "",
+        events: match.events,
+      }));
     } catch (error) {
       console.error("[live-scores] Failed to fetch live matches", error);
     }
 
     const liveOnly = sortByDate(liveMatches.filter((match) => isLiveStatus(match.status)));
 
-    let weeklyFixtures: ReturnType<typeof mapSportMonksFixtureToWidgetMatch>[] = [];
+    let weeklyFixtures: WidgetMatch[] = [];
     try {
       weeklyFixtures = (await fetchWeeklyFixtures(apiKey, "participants;league;scores;events;state;venue")).map(
-        mapSportMonksFixtureToWidgetMatch
+        (match) => ({
+          fixture_id: match.fixtureId,
+          home_team: match.teams.home.name,
+          home_logo: match.teams.home.logo,
+          away_team: match.teams.away.name,
+          away_logo: match.teams.away.logo,
+          home_score: match.goals.home,
+          away_score: match.goals.away,
+          league: match.league.name,
+          league_logo: match.league.logo,
+          status: match.status,
+          time: match.time,
+          minute: "",
+          stadium: "",
+          events: match.events,
+        })
       );
     } catch (error) {
       console.error("[live-scores] Failed to fetch weekly fixtures", error);
