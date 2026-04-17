@@ -77,8 +77,7 @@ export type SportMonksLiveScore = {
   };
 };
 
-const BASE_URL = "https://api.sportmonks.com/v3/football/fixtures";
-const LIVESCORES_BASE_URL = "https://api.sportmonks.com/v3/football/livescores";
+const DAILY_MATCHES_URL = "https://api.soccerdataapi.com/livescores/";
 const DEFAULT_INCLUDE = "participants;league;scores;state;venue";
 const DEFAULT_LIVE_INCLUDE = "participants;league;scores;events;state";
 const DEFAULT_WEEKLY_INCLUDE = "participants;league;scores;events;state;venue";
@@ -145,60 +144,327 @@ export const pickScore = (fixture: SportMonksFixture) => {
 
 const readFixtures = async (response: Response): Promise<SportMonksFixture[]> => {
   const payload = await response.json();
-  return Array.isArray(payload?.data) ? payload.data : [];
+  const rows = extractMatches(payload);
+
+  return rows.map(normalizeFixture);
 };
 
 const readLiveScores = async (response: Response): Promise<SportMonksLiveScore[]> => {
   const payload = await response.json();
-  return Array.isArray(payload?.data) ? payload.data : [];
+  const rows = extractMatches(payload);
+
+  return rows.map(normalizeLiveScore);
 };
 
-const requestByDatePath = async (
-  apiToken: string,
-  date: string,
-  include: string
-): Promise<Response> => {
-  const params = new URLSearchParams({
-    api_token: apiToken,
-    include,
-    per_page: "100",
-  });
+const extractMatches = (payload: any): any[] => {
+  if (Array.isArray(payload?.results)) {
+    return payload.results.flatMap((league: any) => {
+      const leagueName = league?.league_name;
+      const stages = Array.isArray(league?.stage) ? league.stage : [];
 
-  return fetch(`${BASE_URL}/date/${date}?${params.toString()}`, {
+      return stages.flatMap((stage: any) => {
+        const matches = Array.isArray(stage?.matches) ? stage.matches : [];
+        return matches.map((match: any) => ({
+          ...match,
+          __league_name: leagueName,
+        }));
+      });
+    });
+  }
+
+  if (Array.isArray(payload?.data)) {
+    return payload.data;
+  }
+
+  if (Array.isArray(payload?.matches)) {
+    return payload.matches;
+  }
+
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  return [];
+};
+
+const getFirstString = (values: unknown[]): string | undefined => {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+  }
+
+  return undefined;
+};
+
+const getFirstNumber = (values: unknown[]): number | undefined => {
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value;
+    }
+
+    if (typeof value === "string" && value.trim() && !Number.isNaN(Number(value))) {
+      return Number(value);
+    }
+  }
+
+  return undefined;
+};
+
+const parseLegacyDateTime = (dateValue: string | undefined, timeValue: string | undefined) => {
+  if (!dateValue) {
+    return undefined;
+  }
+
+  const match = dateValue.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) {
+    return undefined;
+  }
+
+  const [, day, month, year] = match;
+  const time = typeof timeValue === "string" && timeValue.trim() ? timeValue.trim() : "00:00";
+  return `${year}-${month}-${day}T${time}:00Z`;
+};
+
+const normalizeEvents = (row: any): SportMonksEvent[] => {
+  if (!Array.isArray(row?.events)) {
+    return [];
+  }
+
+  return row.events.map((event: any) => {
+    const elapsed = getFirstNumber([event?.elapsed, event?.event_minute]);
+    return {
+      type: getFirstString([event?.type, event?.event_type]),
+      detail: getFirstString([event?.detail, event?.event_type]),
+      elapsed: elapsed ?? null,
+      time: {
+        elapsed: elapsed ?? null,
+        extra: null,
+      },
+    };
+  });
+};
+
+const normalizeParticipants = (row: any): SportMonksParticipant[] => {
+  if (Array.isArray(row?.participants)) {
+    return row.participants;
+  }
+
+  const homeName = getFirstString([
+    row?.home_team,
+    row?.homeTeam,
+    row?.teams?.home?.name,
+    row?.teams?.home,
+    row?.home?.name,
+    row?.home?.team,
+  ]);
+  const awayName = getFirstString([
+    row?.away_team,
+    row?.awayTeam,
+    row?.teams?.away?.name,
+    row?.teams?.away,
+    row?.away?.name,
+    row?.away?.team,
+  ]);
+
+  const homeLogo = getFirstString([
+    row?.home_logo,
+    row?.teams?.home?.logo,
+    row?.home?.logo,
+  ]);
+  const awayLogo = getFirstString([
+    row?.away_logo,
+    row?.teams?.away?.logo,
+    row?.away?.logo,
+  ]);
+
+  return [
+    {
+      id: getFirstNumber([row?.home_id, row?.teams?.home?.id, row?.home?.id]),
+      name: homeName,
+      image_path: homeLogo,
+      logo: homeLogo,
+      meta: { location: "home" },
+    },
+    {
+      id: getFirstNumber([row?.away_id, row?.teams?.away?.id, row?.away?.id]),
+      name: awayName,
+      image_path: awayLogo,
+      logo: awayLogo,
+      meta: { location: "away" },
+    },
+  ].filter((team) => Boolean(team.name));
+};
+
+const normalizeScores = (row: any): SportMonksScore[] => {
+  if (Array.isArray(row?.scores)) {
+    return row.scores;
+  }
+
+  const homeGoals = getFirstNumber([
+    row?.home_score,
+    row?.goals?.home_ft_goals,
+    row?.goals?.home,
+    row?.score?.home,
+    row?.home?.score,
+    row?.teams?.home?.score,
+  ]);
+  const awayGoals = getFirstNumber([
+    row?.away_score,
+    row?.goals?.away_ft_goals,
+    row?.goals?.away,
+    row?.score?.away,
+    row?.away?.score,
+    row?.teams?.away?.score,
+  ]);
+
+  const statusValue = String(row?.status || row?.match_status || "").toLowerCase();
+  const isPreMatch = statusValue.includes("pre") || statusValue.includes("scheduled") || statusValue === "tbd";
+  if (isPreMatch && homeGoals === 0 && awayGoals === 0) {
+    return [];
+  }
+
+  return [
+    {
+      participant: "home",
+      goals: homeGoals,
+      score: { goals: homeGoals, participant: "home" },
+    },
+    {
+      participant: "away",
+      goals: awayGoals,
+      score: { goals: awayGoals, participant: "away" },
+    },
+  ];
+};
+
+const normalizeStatus = (row: any) => {
+  const statusName = getFirstString([
+    row?.state?.name,
+    row?.status?.name,
+    row?.status,
+    row?.match_status,
+    row?.state,
+  ]);
+
+  const shortName = getFirstString([
+    row?.state?.short_name,
+    row?.minute,
+    row?.elapsed,
+  ]);
+
+  return {
+    name: statusName,
+    short_name: shortName,
+    state: statusName,
+  };
+};
+
+const normalizeStartTime = (row: any) => {
+  const legacyStart = parseLegacyDateTime(row?.date, row?.time);
+
+  return getFirstString([
+    row?.starting_at,
+    legacyStart,
+    row?.time,
+    row?.kickoff,
+    row?.kickoff_time,
+    row?.utc_time,
+    row?.match_time,
+    row?.date,
+  ]);
+};
+
+const normalizeFixture = (row: any): SportMonksFixture => {
+  return {
+    id: getFirstNumber([row?.id, row?.fixture_id, row?.match_id]),
+    league: {
+      name: getFirstString([
+        row?.__league_name,
+        row?.league?.name,
+        row?.league,
+        row?.competition?.name,
+        row?.competition,
+        row?.tournament?.name,
+      ]),
+      logo: getFirstString([
+        row?.league?.logo,
+        row?.competition?.logo,
+        row?.tournament?.logo,
+      ]),
+    },
+    participants: normalizeParticipants(row),
+    scores: normalizeScores(row),
+    events: normalizeEvents(row),
+    state: normalizeStatus(row),
+    status: {
+      name: getFirstString([row?.status?.name, row?.status, row?.match_status]),
+    },
+    starting_at: normalizeStartTime(row),
+    venue: {
+      name: getFirstString([row?.venue?.name, row?.stadium?.name, row?.stadium, row?.venue]),
+    },
+  };
+};
+
+const normalizeLiveScore = (row: any): SportMonksLiveScore => {
+  const fixture = normalizeFixture(row);
+  return {
+    ...fixture,
+    events: normalizeEvents(row),
+  };
+};
+
+const requestDailyMatches = async (
+  apiToken: string,
+  offset = "1"
+): Promise<Response> => {
+  const _ignoreOffset = offset;
+  void _ignoreOffset;
+
+  return fetch(DAILY_MATCHES_URL, {
+    headers: {
+      Authorization: `Token ${apiToken}`,
+      "Accept-Encoding": "gzip",
+      Accept: "application/json",
+    },
     next: { revalidate: 300 },
   });
 };
 
-const requestByFiltersParam = async (
-  apiToken: string,
-  date: string,
-  include: string
-): Promise<Response> => {
-  const params = new URLSearchParams({
-    api_token: apiToken,
-    include,
-    filters: `date:${date}`,
-    per_page: "100",
-  });
+const isSameDate = (value: string | undefined, date: string) => {
+  if (!value) {
+    return false;
+  }
 
-  return fetch(`${BASE_URL}?${params.toString()}`, {
-    next: { revalidate: 300 },
-  });
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    const legacyMatch = String(value).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (legacyMatch) {
+      const [, day, month, year] = legacyMatch;
+      return `${year}-${month}-${day}` === date;
+    }
+
+    return String(value).slice(0, 10) === date;
+  }
+
+  return toDateISO(parsed) === date;
 };
 
-const requestUnfiltered = async (
-  apiToken: string,
-  include: string
-): Promise<Response> => {
-  const params = new URLSearchParams({
-    api_token: apiToken,
-    include,
-    per_page: "100",
-  });
+const isLiveStatus = (status: string | undefined) => {
+  const value = String(status || "").toLowerCase();
+  if (!value) {
+    return false;
+  }
 
-  return fetch(`${BASE_URL}?${params.toString()}`, {
-    next: { revalidate: 300 },
-  });
+  return (
+    value.includes("live") ||
+    value.includes("in play") ||
+    value.includes("1h") ||
+    value.includes("2h") ||
+    value.includes("half") ||
+    /\b\d+\+?\d*\b/.test(value)
+  );
 };
 
 export const fetchFixturesByDate = async (
@@ -206,44 +472,38 @@ export const fetchFixturesByDate = async (
   date: string,
   include: string = DEFAULT_INCLUDE
 ): Promise<SportMonksFixture[]> => {
-  const primary = await requestByDatePath(apiToken, date, include);
+  const _ignoreInclude = include;
+  void _ignoreInclude;
 
-  if (primary.ok) {
-    return readFixtures(primary);
+  const response = await requestDailyMatches(apiToken, "1");
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(
+      `[soccer-api] Daily matches query failed (${response.status} ${response.statusText})`,
+      errorText
+    );
+    throw new Error(`Soccer API failed for ${date}`);
   }
 
-  const primaryErrorText = await primary.text();
-  console.error(
-    `[sportmonks] Date path query failed (${primary.status} ${primary.statusText})`,
-    primaryErrorText
-  );
-
-  const fallback = await requestByFiltersParam(apiToken, date, include);
-  if (fallback.ok) {
-    return readFixtures(fallback);
-  }
-
-  const fallbackErrorText = await fallback.text();
-  console.error(
-    `[sportmonks] Fallback query failed (${fallback.status} ${fallback.statusText})`,
-    fallbackErrorText
-  );
-
-  throw new Error(`SportMonks API failed for ${date}`);
+  const fixtures = await readFixtures(response);
+  return fixtures.filter((fixture) => isSameDate(fixture.starting_at, date));
 };
 
 export const fetchFixturesUnfiltered = async (
   apiToken: string,
   include: string = DEFAULT_INCLUDE
 ): Promise<SportMonksFixture[]> => {
-  const response = await requestUnfiltered(apiToken, include);
+  const _ignoreInclude = include;
+  void _ignoreInclude;
+
+  const response = await requestDailyMatches(apiToken, "1");
   if (!response.ok) {
     const errorText = await response.text();
     console.error(
-      `[sportmonks] Unfiltered fixtures query failed (${response.status} ${response.statusText})`,
+      `[soccer-api] Unfiltered fixtures query failed (${response.status} ${response.statusText})`,
       errorText
     );
-    throw new Error("SportMonks unfiltered fixtures API failed");
+    throw new Error("Soccer API unfiltered fixtures query failed");
   }
 
   return readFixtures(response);
@@ -251,6 +511,7 @@ export const fetchFixturesUnfiltered = async (
 
 export const mapSportMonksFixture = (fixture: SportMonksFixture) => {
   const participants = Array.isArray(fixture.participants) ? fixture.participants : [];
+  const events = Array.isArray(fixture.events) ? fixture.events : [];
   const { homeTeam, awayTeam } = pickTeams(participants);
   const { homeScore, awayScore } = pickScore(fixture);
   const status = fixture.state?.name || fixture.status?.name || fixture.state?.state || "Scheduled";
@@ -278,6 +539,7 @@ export const mapSportMonksFixture = (fixture: SportMonksFixture) => {
     elapsed: null,
     status,
     time: fixture.starting_at ?? "",
+    events,
     indicators: {
       goalFlash: false,
       yellowCards: 0,
@@ -313,15 +575,10 @@ export const fetchWeeklyFixtures = async (
 };
 
 const requestLiveScores = async (apiToken: string, include: string): Promise<Response> => {
-  const params = new URLSearchParams({
-    api_token: apiToken,
-    include,
-    per_page: "100",
-  });
+  const _ignoreInclude = include;
+  void _ignoreInclude;
 
-  return fetch(`${LIVESCORES_BASE_URL}?${params.toString()}`, {
-    next: { revalidate: 30 },
-  });
+  return requestDailyMatches(apiToken, "1");
 };
 
 const parseElapsed = (fixture: SportMonksLiveScore) => {
@@ -456,13 +713,15 @@ export const fetchLiveScores = async (
   if (!response.ok) {
     const errorText = await response.text();
     console.error(
-      `[sportmonks] Live scores query failed (${response.status} ${response.statusText})`,
+      `[soccer-api] Live scores query failed (${response.status} ${response.statusText})`,
       errorText
     );
-    throw new Error("SportMonks live scores API failed");
+    throw new Error("Soccer API live scores query failed");
   }
 
-  return (await readLiveScores(response)).map(mapSportMonksLiveScore);
+  return (await readLiveScores(response))
+    .filter((fixture) => isLiveStatus(fixture.state?.name || fixture.status?.name || fixture.state?.state))
+    .map(mapSportMonksLiveScore);
 };
 
 export const toDateISO = (date: Date) => date.toISOString().slice(0, 10);
