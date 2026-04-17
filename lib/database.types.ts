@@ -95,6 +95,7 @@ export type Database = {
           source: string | null
           title: string
           title_so: string | null
+          video_url: string | null
         }
         Insert: {
           author_id?: string | null
@@ -108,6 +109,7 @@ export type Database = {
           source?: string | null
           title: string
           title_so?: string | null
+          video_url?: string | null
         }
         Update: {
           author_id?: string | null
@@ -121,6 +123,7 @@ export type Database = {
           source?: string | null
           title?: string
           title_so?: string | null
+          video_url?: string | null
         }
         Relationships: [
           {
