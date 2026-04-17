@@ -25,12 +25,12 @@ const toISODate = (date: Date) => date.toISOString().slice(0, 10);
 
 const mapMatch = (row: CachedMatch) => ({
   id: row.id,
-  home_team: row.home_team_so || row.home_team || "TBD",
-  away_team: row.away_team_so || row.away_team || "TBD",
+  home_team: row.home_team_so || row.home_team || "",
+  away_team: row.away_team_so || row.away_team || "",
   home_score: row.home_score ?? null,
   away_score: row.away_score ?? null,
-  league: row.league_so || row.league || "Football",
-  status: row.status_so || row.status || "Scheduled",
+  league: row.league_so || row.league || "",
+  status: row.status_so || row.status || "",
   time: row.kickoff_time || "",
   minute: row.minute || "",
   stadium: row.stadium || "",

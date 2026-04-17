@@ -23,6 +23,17 @@ export type LiveMatch = {
     away: number | null;
   };
   elapsed: number | null;
+  status?: string;
+  time?: string;
+  events?: Array<{
+    type?: string;
+    detail?: string;
+    elapsed?: number | null;
+    time?: {
+      elapsed?: number | null;
+      extra?: number | null;
+    };
+  }>;
   indicators: {
     goalFlash: boolean;
     yellowCards: number;

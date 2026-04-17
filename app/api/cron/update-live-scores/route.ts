@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
-import { fetchFixturesByDate, fetchFixturesUnfiltered, pickScore, pickTeams, toDateISO } from "@/lib/sportmonks";
+import { fetchFixturesByDate, fetchFixturesUnfiltered, fetchLiveScores, pickScore, pickTeams, toDateISO } from "@/lib/sportmonks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,14 +37,21 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const apiKey = process.env.SPORTMONKS_API_KEY;
+  const apiKey = process.env.SOCCER_API_KEY;
   if (!apiKey) {
-    return NextResponse.json({ success: false, error: "Missing SPORTMONKS_API_KEY" }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Missing SOCCER_API_KEY=" }, { status: 500 });
   }
 
   try {
     const now = new Date();
     const dates = [toDateISO(now), toDateISO(addDays(now, 1)), toDateISO(addDays(now, 2))];
+    let liveMatches: Awaited<ReturnType<typeof fetchLiveScores>> = [];
+
+    try {
+      liveMatches = await fetchLiveScores(apiKey, "participants;league;scores;events;state");
+    } catch (error) {
+      console.error("[cron:update-live-scores] Failed to fetch live scores", error);
+    }
 
     const dailyFixtures = await Promise.all(
       dates.map((date) => fetchFixturesByDate(apiKey, date, "participants;league;scores;state;venue"))
@@ -68,23 +75,40 @@ export async function GET(request: Request) {
         id,
         match_date: matchDate,
         kickoff_time: kickoff,
-        league: fixture?.league?.name || "Football",
-        league_so: fixture?.league?.name || "Football",
-        home_team: homeTeam?.name || "TBD",
-        home_team_so: homeTeam?.name || "TBD",
-        away_team: awayTeam?.name || "TBD",
-        away_team_so: awayTeam?.name || "TBD",
+        league: fixture?.league?.name || "",
+        league_so: fixture?.league?.name || "",
+        home_team: homeTeam?.name || "",
+        home_team_so: homeTeam?.name || "",
+        away_team: awayTeam?.name || "",
+        away_team_so: awayTeam?.name || "",
         home_score: homeScore,
         away_score: awayScore,
-        status: fixture?.state?.name || fixture?.status?.name || "Scheduled",
-        status_so: fixture?.state?.name || fixture?.status?.name || "Scheduled",
+        status: fixture?.state?.name || fixture?.status?.name || "",
+        status_so: fixture?.state?.name || fixture?.status?.name || "",
         minute: fixture?.state?.short_name || "",
         stadium: fixture?.venue?.name || "",
         updated_at: new Date().toISOString(),
       };
     });
 
-    const liveRows = mapped.filter((row) => row.match_date === today);
+    const liveRows = liveMatches.map((match, index) => ({
+      id: match.fixtureId ? String(match.fixtureId) : `live-${index}`,
+      match_date: today,
+      kickoff_time: match.time || "",
+      league: match.league.name || "",
+      league_so: match.league.name || "",
+      home_team: match.teams.home.name,
+      home_team_so: match.teams.home.name,
+      away_team: match.teams.away.name,
+      away_team_so: match.teams.away.name,
+      home_score: match.goals.home,
+      away_score: match.goals.away,
+      status: match.status,
+      status_so: match.status,
+      minute: typeof match.elapsed === "number" ? String(match.elapsed) : "",
+      stadium: "",
+      updated_at: new Date().toISOString(),
+    }));
 
     const supabase = getSupabaseServer();
 

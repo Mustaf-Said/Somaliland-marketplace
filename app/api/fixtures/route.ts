@@ -2,16 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchFixturesByDate, fetchFixturesUnfiltered, pickTeams, toDateISO } from "@/lib/sportmonks";
 import { readCachedFixtures } from "@/lib/liveScoresCache";
 
-const fallbackFixtures = [
-  {
-    id: "fallback-fixture",
-    league: "Football",
-    home_team: "Fixture data unavailable",
-    away_team: "Please try again later",
-    status: "Unavailable",
-    time: "",
-  },
-];
+const fallbackFixtures: Array<Record<string, never>> = [];
 
 const addDays = (date: Date, days: number) => {
   const next = new Date(date);
@@ -20,7 +11,7 @@ const addDays = (date: Date, days: number) => {
 };
 
 export async function GET() {
-  const apiKey = process.env.SPORTMONKS_API_KEY;
+  const apiKey = process.env.SOCCER_API_KEY;
 
   const today = new Date();
   const dates = [toDateISO(today), toDateISO(addDays(today, 1)), toDateISO(addDays(today, 2))];
@@ -32,7 +23,7 @@ export async function GET() {
     }
 
     if (!apiKey) {
-      console.error("[fixtures] Missing SPORTMONKS_API_KEY and cache is empty");
+      console.error("[fixtures] Missing SOCCER_API_KEY and cache is empty");
       return NextResponse.json({ fixtures: fallbackFixtures }, { status: 200 });
     }
 
@@ -59,10 +50,10 @@ export async function GET() {
 
         return {
           id: fixture?.id || `fixture-${index}`,
-          league: fixture?.league?.name || "Football",
-          home_team: homeTeam?.name || "TBD",
-          away_team: awayTeam?.name || "TBD",
-          status: fixture?.state?.name || fixture?.status?.name || "Scheduled",
+          league: fixture?.league?.name || "",
+          home_team: homeTeam?.name || "",
+          away_team: awayTeam?.name || "",
+          status: fixture?.state?.name || fixture?.status?.name || "",
           time: fixture?.starting_at || "",
           minute: fixture?.state?.short_name || "",
           stadium: fixture?.venue?.name || "",

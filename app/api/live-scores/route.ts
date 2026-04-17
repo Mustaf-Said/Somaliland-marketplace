@@ -1,67 +1,153 @@
 import { NextResponse } from "next/server";
-import { fetchFixturesByDate, fetchFixturesUnfiltered, pickScore, pickTeams, toDateISO } from "@/lib/sportmonks";
+import {
+  fetchLiveScores,
+  fetchWeeklyFixtures,
+  mapSportMonksFixtureToWidgetMatch,
+  mapSportMonksLiveScoreToWidgetMatch,
+} from "@/lib/sportmonks";
 import { readCachedFixtures, readCachedLiveMatches } from "@/lib/liveScoresCache";
 
-const fallbackMatches = [
-  {
-    home_team: "Match data unavailable",
-    away_team: "Please try again later",
-    home_score: null,
-    away_score: null,
-    league: "Football",
-    status: "Unavailable",
-    time: ""
+const isLiveStatus = (status?: string) => {
+  const value = String(status || "").toLowerCase();
+  return value.includes("live") || value.includes("in play");
+};
+
+const hasValidTeamName = (name?: string) => {
+  const value = String(name || "").trim().toLowerCase();
+
+  if (!value) {
+    return false;
   }
-];
+
+  if (value === "home team" || value === "away team" || value === "tbd") {
+    return false;
+  }
+
+  if (value.includes("unavailable") || value.includes("please try again")) {
+    return false;
+  }
+
+  return true;
+};
+
+const hasValidKickoffTime = (time?: string) => {
+  const date = new Date(String(time || ""));
+  return !Number.isNaN(date.getTime());
+};
+
+const isUpcomingKickoff = (time?: string) => {
+  if (!hasValidKickoffTime(time)) {
+    return false;
+  }
+
+  const kickoff = new Date(String(time)).getTime();
+  const graceMs = 15 * 60 * 1000;
+  return kickoff >= Date.now() - graceMs;
+};
+
+const sanitizeUpcomingMatches = <T extends {
+  home_team?: string;
+  away_team?: string;
+  time?: string;
+}>(
+  matches: T[]
+) => {
+  return matches
+    .filter(
+      (match) =>
+        hasValidTeamName(match.home_team) &&
+        hasValidTeamName(match.away_team) &&
+        isUpcomingKickoff(match.time)
+    )
+    .sort((left, right) => {
+      const leftTime = new Date(String(left.time || "")).getTime();
+      const rightTime = new Date(String(right.time || "")).getTime();
+      return leftTime - rightTime;
+    });
+};
+
+const sortByDate = <T extends { time?: string }>(matches: T[]) => {
+  return [...matches].sort((left, right) => {
+    const leftTime = new Date(String(left.time || "")).getTime();
+    const rightTime = new Date(String(right.time || "")).getTime();
+    return leftTime - rightTime;
+  });
+};
+
+const dedupeMatches = <T extends {
+  fixture_id?: number;
+  home_team?: string;
+  away_team?: string;
+  time?: string;
+}>(
+  matches: T[]
+) => {
+  const seen = new Set<string>();
+
+  return matches.filter((match) => {
+    const fixtureKey = typeof match.fixture_id === "number" ? String(match.fixture_id) : "";
+    const tupleKey = `${String(match.home_team || "").toLowerCase()}::${String(match.away_team || "").toLowerCase()}::${String(match.time || "")}`;
+    const key = fixtureKey || tupleKey;
+
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+    return true;
+  });
+};
 
 export async function GET() {
-  const apiKey = process.env.SPORTMONKS_API_KEY;
+  const apiKey = process.env.SOCCER_API_KEY;
 
-  const today = toDateISO(new Date());
+  const fallbackMatches: Array<Record<string, never>> = [];
 
   try {
     const cachedMatches = await readCachedLiveMatches(30);
-    if (cachedMatches.length) {
-      return NextResponse.json({ matches: cachedMatches.slice(0, 10) }, { status: 200 });
-    }
+    const liveCachedMatches = sortByDate(cachedMatches.filter((match) => isLiveStatus(match.status)));
 
-    const cachedUpcoming = await readCachedFixtures(10);
-    if (cachedUpcoming.length) {
-      return NextResponse.json({ matches: cachedUpcoming.slice(0, 10) }, { status: 200 });
+    const cachedFixtures = await readCachedFixtures(30);
+    const upcomingCachedFixtures = sanitizeUpcomingMatches(cachedFixtures);
+
+    const combinedCachedMatches = dedupeMatches([...liveCachedMatches, ...upcomingCachedFixtures]);
+    if (combinedCachedMatches.length) {
+      return NextResponse.json({ matches: combinedCachedMatches.slice(0, 20) }, { status: 200 });
     }
 
     if (!apiKey) {
-      console.error("[live-scores] Missing SPORTMONKS_API_KEY and cache is empty");
+      console.error("[live-scores] Missing SOCCER_API_KEY and cache is empty");
       return NextResponse.json({ matches: fallbackMatches }, { status: 200 });
     }
 
-    let data = await fetchFixturesByDate(apiKey, today, "participants;league;scores;state;venue");
-    if (data.length === 0) {
-      data = await fetchFixturesUnfiltered(apiKey, "participants;league;scores;state;venue");
+    let liveMatches: ReturnType<typeof mapSportMonksLiveScoreToWidgetMatch>[] = [];
+    try {
+      liveMatches = (await fetchLiveScores(apiKey, "participants;league;scores;events;state")).map(
+        mapSportMonksLiveScoreToWidgetMatch
+      );
+    } catch (error) {
+      console.error("[live-scores] Failed to fetch live matches", error);
     }
 
-    // Limit results to first 10 matches
-    const matches = data.slice(0, 10).map((fixture: any) => {
-      const participants = Array.isArray(fixture?.participants) ? fixture.participants : [];
-      const { homeTeam, awayTeam } = pickTeams(participants);
-      const { homeScore, awayScore } = pickScore(fixture);
+    const liveOnly = sortByDate(liveMatches.filter((match) => isLiveStatus(match.status)));
 
-      return {
-        home_team: homeTeam?.name || "TBD",
-        away_team: awayTeam?.name || "TBD",
-        home_score: homeScore,
-        away_score: awayScore,
-        league: fixture?.league?.name || "Football",
-        status: fixture?.state?.name || fixture?.status?.name || "Scheduled",
-        time: fixture?.starting_at || "",
-        minute: fixture?.state?.short_name || "",
-        stadium: fixture?.venue?.name || ""
-      };
-    });
+    let weeklyFixtures: ReturnType<typeof mapSportMonksFixtureToWidgetMatch>[] = [];
+    try {
+      weeklyFixtures = (await fetchWeeklyFixtures(apiKey, "participants;league;scores;events;state;venue")).map(
+        mapSportMonksFixtureToWidgetMatch
+      );
+    } catch (error) {
+      console.error("[live-scores] Failed to fetch weekly fixtures", error);
+    }
 
-    return NextResponse.json({ matches: matches.length ? matches : fallbackMatches }, { status: 200 });
+    const matches = dedupeMatches([...liveOnly, ...sanitizeUpcomingMatches(weeklyFixtures)]);
+
+    return NextResponse.json({ matches: matches.length ? matches.slice(0, 20) : fallbackMatches }, { status: 200 });
   } catch (error) {
-    console.error("[live-scores] Unexpected API error", error);
-    return NextResponse.json({ matches: fallbackMatches }, { status: 200 });
+    console.error("Live score error:", error);
+
+    return NextResponse.json({
+      matches: fallbackMatches,
+    }, { status: 200 });
   }
 }

@@ -10,6 +10,11 @@ type MatchesByLeague = Record<string, LiveMatch[]>;
 export default function LiveScoreBoard() {
   const { data: matches = [], isLoading, isError } = useLiveMatches();
 
+  const hasLiveMatches = matches.some((match) => {
+    const status = String(match?.status || "").toLowerCase();
+    return status.includes("live") || status.includes("in play");
+  });
+
   const groupedMatches = useMemo<MatchesByLeague>(() => {
     return matches.reduce<MatchesByLeague>((accumulator, match) => {
       const leagueName = match.league.name || "Unknown League";
@@ -53,6 +58,17 @@ export default function LiveScoreBoard() {
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-black text-[var(--text-primary)]">
+            {hasLiveMatches ? "Live Scores" : "Football This Week"}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {hasLiveMatches ? "Real-time football match results" : "This week’s football timetable"}
+          </p>
+        </div>
+      </div>
+
       {leagueEntries.map(([leagueName, leagueMatches]) => (
         <section key={leagueName} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4">
           <div className="mb-3 flex items-center gap-2">
