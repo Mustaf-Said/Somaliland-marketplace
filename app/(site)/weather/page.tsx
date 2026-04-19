@@ -145,8 +145,29 @@ function WeatherPageContent() {
     : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
   const visibleDays = useMemo(
-    () => (viewMode === "full-year" ? forecastDays : forecastDays.filter((day) => day.source !== "climate")),
+    () => (viewMode === "full-year" ? forecastDays : forecastDays.filter((day) => day.source === "forecast")),
     [forecastDays, viewMode]
+  );
+
+  const monthAvailability = useMemo(() => {
+    const forecastOnly = Array.from({ length: 12 }, (_, month) =>
+      forecastDays.some((day) => day.source === "forecast" && new Date(day.date).getMonth() === month)
+    );
+
+    const fullYear = Array.from({ length: 12 }, (_, month) =>
+      forecastDays.some((day) => new Date(day.date).getMonth() === month)
+    );
+
+    return { forecastOnly, fullYear };
+  }, [forecastDays]);
+
+  const visibleRange = useMemo(
+    () => ({
+      start: visibleDays[0]?.date || null,
+      end: visibleDays[visibleDays.length - 1]?.date || null,
+      count: visibleDays.length,
+    }),
+    [visibleDays]
   );
 
   const activeMonthDays = useMemo(
@@ -248,6 +269,27 @@ function WeatherPageContent() {
     }
   };
 
+  const handleViewModeChange = (nextMode: ForecastViewMode) => {
+    if (nextMode === viewMode) return;
+
+    const target = nextMode === "full-year" ? monthAvailability.fullYear : monthAvailability.forecastOnly;
+    const other = nextMode === "full-year" ? monthAvailability.forecastOnly : monthAvailability.fullYear;
+
+    const firstClearlyDifferent = target.findIndex((enabled, month) => enabled && !other[month]);
+    const firstAvailableTargetMonth = target.findIndex((enabled) => enabled);
+
+    setViewMode(nextMode);
+
+    if (firstClearlyDifferent >= 0) {
+      setActiveMonth(firstClearlyDifferent);
+      return;
+    }
+
+    if (firstAvailableTargetMonth >= 0) {
+      setActiveMonth(firstAvailableTargetMonth);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
@@ -262,7 +304,7 @@ function WeatherPageContent() {
             )}
             {forecastMeta && (
               <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Coverage: {forecastMeta.rangeStart || "--"} to {forecastMeta.rangeEnd || "--"} • Source: {forecastMeta.provider}
+                Coverage: {visibleRange.start || forecastMeta.rangeStart || "--"} to {visibleRange.end || forecastMeta.rangeEnd || "--"} • {visibleRange.count} days • Source: {forecastMeta.provider}
                 {viewMode === "forecast-only"
                   ? " • Showing forecast window only"
                   : forecastMeta.includesClimateProjection
@@ -324,19 +366,20 @@ function WeatherPageContent() {
               <div className="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setViewMode("forecast-only")}
+                  onClick={() => handleViewModeChange("forecast-only")}
                   className={`px-3 py-1.5 text-sm ${viewMode === "forecast-only" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
                 >
                   Forecast Only
                 </button>
                 <button
                   type="button"
-                  onClick={() => setViewMode("full-year")}
+                  onClick={() => handleViewModeChange("full-year")}
                   className={`px-3 py-1.5 text-sm border-l border-[var(--border)] ${viewMode === "full-year" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
                 >
                   Full Year
                 </button>
               </div>
+              <span className="text-xs text-[var(--text-secondary)]">{visibleRange.count} days</span>
             </div>
 
             <div className="flex items-center gap-2">
