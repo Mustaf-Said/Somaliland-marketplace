@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { createPageUrl } from "@/utils";
 import { supabase } from "@/api/supabaseClient";
 import {
-  Home, Newspaper, Trophy, ShoppingBag, Briefcase,
+  Home, Newspaper, ShoppingBag, Briefcase, CloudSun,
   User, LogOut, Menu, X, ChevronDown, Sun, Moon,
   LayoutDashboard, Shield,
   Fullscreen,
@@ -120,18 +120,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
 
   const navItems = [
     { label: "Home", page: "Home", icon: Home },
-    {
-      label: "News", icon: Newspaper, children: [
-        { label: "Local News", page: "LocalNews" },
-        { label: "World News", page: "WorldNews" },
-      ],
-    },
-    {
-      label: "Football", icon: Trophy, children: [
-        { label: "Live Scores", page: "LiveScores" },
-        { label: "Football News", page: "FootballNews" },
-      ],
-    },
+    { label: "Weather", page: "Weather", icon: CloudSun },
     {
       label: "Marketplace", icon: ShoppingBag, children: [
         { label: "Cars", page: "MarketplaceCars" },
@@ -384,15 +373,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     </Link>
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed">Your trusted source for breaking news, live sports, and the best marketplace deals.</p>
-              </div>
-              <div>
-                <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">News</h4>
-                <div className="space-y-2">
-                  <Link href={createPageUrl("LocalNews")} className="block text-sm hover:text-amber-400 transition-colors">Local News</Link>
-                  <Link href={createPageUrl("WorldNews")} className="block text-sm hover:text-amber-400 transition-colors">World News</Link>
-                  <Link href={createPageUrl("FootballNews")} className="block text-sm hover:text-amber-400 transition-colors">Football News</Link>
-                </div>
+                <p className="text-sm leading-relaxed">Your marketplace for approved listings and deals.</p>
               </div>
               <div>
                 <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Marketplace</h4>

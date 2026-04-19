@@ -1,17 +1,11 @@
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import Link from "next/link";
-import HeroSlider from "@/components/home/HeroSlider";
-import NewsGrid from "@/components/home/NewsGrid";
-import WeatherWidget from "@/components/home/WeatherWidget";
-import CurrencyWidget from "@/components/home/CurrencyWidget";
-import LiveScoresWidget from "@/components/live-football/live-score-widget";
 import ListingCard from "@/components/marketplace/ListingCard";
-import type { Database } from "@/lib/database.types";
 import { ArrowRight } from "lucide-react";
+import WeatherWidget from "@/components/home/WeatherWidget";
 
 export const dynamic = "force-dynamic";
 
-type ArticleRow = Database["public"]["Tables"]["articles"]["Row"];
 type AnnouncementCategory = "car" | "house" | "land" | "other";
 
 type ListingItem = {
@@ -31,28 +25,6 @@ type ListingItem = {
   land_type?: string | null;
   is_featured?: boolean;
 };
-
-async function getArticles(category: ArticleRow["category"], limit: number): Promise<ArticleRow[]> {
-  const supabaseServer = getSupabaseServer();
-  const { data, error } = await supabaseServer
-    .from("articles")
-    .select("*")
-    .eq("category", category)
-    .order("published_at", { ascending: false })
-    .limit(limit);
-
-  if (error) {
-    console.error(`[home] Failed to load ${category} articles`, {
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
-      code: error.code,
-    });
-    return [];
-  }
-
-  return data || [];
-}
 
 async function getApprovedListings(category: AnnouncementCategory, limit = 6): Promise<ListingItem[]> {
   const supabaseServer = getSupabaseServer();
@@ -109,134 +81,84 @@ async function getApprovedListings(category: AnnouncementCategory, limit = 6): P
 }
 
 export default async function Home() {
-  const [localRows, worldRows, sportRows, opinionRows, carListings, houseListings, landListings, otherListings] = await Promise.all([
-    getArticles("local", 20),
-    getArticles("world", 20),
-    getArticles("sport", 20),
-    getArticles("opinion", 12),
+  const [carListings, houseListings, landListings, otherListings] = await Promise.all([
     getApprovedListings("car"),
     getApprovedListings("house"),
     getApprovedListings("land"),
     getApprovedListings("other"),
   ]);
 
-  const localNews = (localRows || []).map((row) => ({
-    id: row.id,
-    headline: row.title || "",
-    summary: row.content ? row.content.replace(/<[^>]+>/g, "").slice(0, 180) : "",
-    content: row.content,
-    image_url: row.image_url,
-    video_url: (row as any).video_url,
-    publish_date: row.published_at,
-    created_date: row.created_at,
-  }));
+  const withPlaceholders = (items: ListingItem[]) => {
+    const trimmed = items.slice(0, 3);
+    const missingCount = Math.max(0, 3 - trimmed.length);
 
-  const worldNews = (worldRows || [])
-    .filter((row) => Boolean(row.title_so || row.title))
-    .map((row) => ({
-      title: row.title_so || row.title || "",
-      description: row.content_so || row.content || row.title_so || row.title || "",
-      urlToImage: row.image_url,
-      publishedAt: row.published_at,
-    }));
-
-  const footballNews = (sportRows || [])
-    .filter((row) => Boolean(row.title_so || row.title))
-    .map((row) => ({
-      title: row.title_so || row.title || "",
-      description: row.content_so || row.content || row.title_so || row.title || "",
-      urlToImage: row.image_url,
-      publishedAt: row.published_at,
-    }));
-
-  const formatLocal = (localNews || []).map((n) => ({
-    title: n.headline,
-    description: n.summary,
-    content: n.content,
-    image: n.image_url || "https://images.unsplash.com/photo-1504711434969-e33886168d6c?w=600",
-    video_url: n.video_url,
-    tag: "Local",
-    tagColor: "bg-amber-500",
-    date: n.publish_date || n.created_date,
-  }));
-
-  const formatWorld = (worldNews || []).map((n) => ({
-    title: n.title,
-    description: n.description,
-    content: n.description,
-    image: n.urlToImage || "https://images.unsplash.com/photo-1495020689067-958852a7765e?w=600",
-    tag: "World",
-    tagColor: "bg-blue-600",
-    date: n.publishedAt,
-  }));
-
-  const formatFootball = (footballNews || []).map((n) => ({
-    title: n.title,
-    description: n.description,
-    content: n.description,
-    image: n.urlToImage || "https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=600",
-    tag: "Football",
-    tagColor: "bg-green-600",
-    date: n.publishedAt,
-  }));
-
-  const opinions = (opinionRows || [])
-    .filter((row) => Boolean(row.title))
-    .map((row) => ({
-      id: row.id,
-      title: row.title,
-      content: row.content || "",
-      authorName: row.source || "Anonymous",
-      authorPhoto: row.image_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200",
-      date: row.published_at || row.created_at || new Date().toISOString(),
-    }));
+    return [
+      ...trimmed,
+      ...Array.from({ length: missingCount }, (_, index) => ({
+        id: -(index + 1),
+        title: "Coming Soon",
+        listing_type: "sell",
+        price: 0,
+        currency: "$",
+        images: [],
+        is_featured: false,
+      } as ListingItem)),
+    ];
+  };
 
   return (
     <div>
-      <HeroSlider localNews={localNews} worldNews={worldNews} footballNews={footballNews} />
+      <div className="max-w-7xl mx-auto px-4 py-6 lg:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+          <div>
+            {[
+              { title: "Cars", href: "/marketplace-cars", type: "car", listings: carListings },
+              { title: "Houses", href: "/marketplace-houses", type: "house", listings: houseListings },
+              { title: "Land", href: "/marketplace-land", type: "land", listings: landListings },
+              { title: "Other", href: "/marketplace-other", type: "other", listings: otherListings },
+            ].map((section) => (
+              <section key={section.type} className="py-10 first:pt-0">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-1 h-8 rounded-full bg-orange-500" />
+                    <h2 className="text-2xl font-black text-[var(--text-primary)]">{section.title} Listings</h2>
+                  </div>
+                  <Link
+                    href={section.href}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-amber-600 hover:text-amber-500 transition-colors"
+                  >
+                    View All <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
 
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 -mt-12 relative z-10 mb-10">
-          <LiveScoresWidget />
-          <WeatherWidget />
-          <CurrencyWidget />
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {withPlaceholders(section.listings).map((item, index) =>
+                    item.id > 0 ? (
+                      <ListingCard key={item.id} listing={item} type={section.type} index={index} />
+                    ) : (
+                      <div
+                        key={`${section.type}-placeholder-${index}`}
+                        className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden"
+                      >
+                        <div className="aspect-[16/10] bg-slate-200 flex items-center justify-center text-5xl font-black text-slate-400">
+                          Coming Soon
+                        </div>
+                        <div className="p-5">
+                          <h3 className="font-bold text-[var(--text-primary)]">New listing coming soon</h3>
+                          <p className="text-sm text-[var(--text-secondary)] mt-2">This section will show more approved announcements.</p>
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <aside className="lg:sticky lg:top-24">
+            <WeatherWidget />
+          </aside>
         </div>
-
-        <NewsGrid title="Local News" articles={formatLocal} viewAllPage="LocalNews" tagColor="bg-amber-500" opinions={opinions} showOpinionPanel />
-        <NewsGrid title="World News" articles={formatWorld} viewAllPage="WorldNews" tagColor="bg-blue-600" />
-        <NewsGrid title="Football News" articles={formatFootball} viewAllPage="FootballNews" tagColor="bg-green-600" />
-
-        {[
-          { title: "Cars", href: "/marketplace-cars", type: "car", listings: carListings },
-          { title: "Houses", href: "/marketplace-houses", type: "house", listings: houseListings },
-          { title: "Land", href: "/marketplace-land", type: "land", listings: landListings },
-          { title: "Other", href: "/marketplace-other", type: "other", listings: otherListings },
-        ].map((section) => (
-          <section key={section.type} className="py-10">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-1 h-8 rounded-full bg-orange-500" />
-                <h2 className="text-2xl font-black text-[var(--text-primary)]">{section.title} Listings</h2>
-              </div>
-              <Link
-                href={section.href}
-                className="flex items-center gap-1.5 text-sm font-semibold text-amber-600 hover:text-amber-500 transition-colors"
-              >
-                View All <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            {section.listings.length === 0 ? (
-              <div className="text-sm text-[var(--text-secondary)]">No approved {section.type} listings yet.</div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {section.listings.map((item, index) => (
-                  <ListingCard key={item.id} listing={item} type={section.type} index={index} />
-                ))}
-              </div>
-            )}
-          </section>
-        ))}
       </div>
     </div>
   );
