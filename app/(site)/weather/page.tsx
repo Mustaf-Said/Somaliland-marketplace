@@ -10,9 +10,27 @@ type ForecastDay = {
   tempMin: number | null;
   precipitationChance: number | null;
   condition: string;
+  source?: "forecast" | "seasonal" | "climate";
+};
+
+type ForecastMeta = {
+  rangeStart: string | null;
+  rangeEnd: string | null;
+  includesClimateProjection: boolean;
+  provider: string;
+};
+
+type CurrentWeather = {
+  temperature: number | null;
+  feelsLike: number | null;
+  humidity: number | null;
+  wind: number | null;
+  condition: string;
+  updatedAt: string | null;
 };
 
 type WeekStart = "sunday" | "monday";
+type ForecastViewMode = "forecast-only" | "full-year";
 
 type CalendarCell = {
   key: string;
@@ -45,10 +63,28 @@ async function resolveLocation(query: string) {
   };
 }
 
-async function fetchForecast(city: string, lat: number, lon: number): Promise<ForecastDay[]> {
+async function fetchForecastBundle(city: string, lat: number, lon: number): Promise<{ days: ForecastDay[]; meta: ForecastMeta | null }> {
   const res = await fetch(`/api/weather/forecast?lat=${lat}&lon=${lon}&city=${encodeURIComponent(city)}`);
   const json = await res.json();
-  return Array.isArray(json?.days) ? json.days : [];
+
+  return {
+    days: Array.isArray(json?.days) ? json.days : [],
+    meta: json?.meta || null,
+  };
+}
+
+async function fetchCurrentWeather(city: string, lat: number, lon: number): Promise<CurrentWeather> {
+  const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}&city=${encodeURIComponent(city)}`);
+  const json = await res.json();
+
+  return {
+    temperature: json?.temperature ?? null,
+    feelsLike: json?.feelsLike ?? null,
+    humidity: json?.humidity ?? null,
+    wind: json?.wind ?? null,
+    condition: json?.condition || "",
+    updatedAt: json?.updatedAt || null,
+  };
 }
 
 function pickGlyph(day: ForecastDay) {
@@ -97,7 +133,10 @@ function WeatherPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [city, setCity] = useState(DEFAULT_CITY);
+  const [current, setCurrent] = useState<CurrentWeather | null>(null);
+  const [forecastMeta, setForecastMeta] = useState<ForecastMeta | null>(null);
   const [forecastDays, setForecastDays] = useState<ForecastDay[]>([]);
+  const [viewMode, setViewMode] = useState<ForecastViewMode>("full-year");
   const [activeMonth, setActiveMonth] = useState(new Date().getMonth());
   const [weekStart, setWeekStart] = useState<WeekStart>("sunday");
 
@@ -105,15 +144,29 @@ function WeatherPageContent() {
     ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+  const visibleDays = useMemo(
+    () => (viewMode === "full-year" ? forecastDays : forecastDays.filter((day) => day.source !== "climate")),
+    [forecastDays, viewMode]
+  );
+
   const activeMonthDays = useMemo(
-    () => forecastDays.filter((day) => new Date(day.date).getMonth() === activeMonth),
-    [forecastDays, activeMonth]
+    () => visibleDays.filter((day) => new Date(day.date).getMonth() === activeMonth),
+    [visibleDays, activeMonth]
   );
 
   const calendarCells = useMemo(
-    () => buildCalendar(forecastDays, activeMonth, weekStart),
-    [forecastDays, activeMonth, weekStart]
+    () => buildCalendar(visibleDays, activeMonth, weekStart),
+    [visibleDays, activeMonth, weekStart]
   );
+
+  useEffect(() => {
+    if (visibleDays.length === 0) return;
+
+    const hasActiveMonth = visibleDays.some((day) => new Date(day.date).getMonth() === activeMonth);
+    if (!hasActiveMonth) {
+      setActiveMonth(new Date(visibleDays[0].date).getMonth());
+    }
+  }, [visibleDays, activeMonth]);
 
   useEffect(() => {
     async function initialize() {
@@ -128,13 +181,20 @@ function WeatherPageContent() {
         const hasCoords = Number.isFinite(latParam) && Number.isFinite(lonParam);
         const location = hasCoords
           ? { city: cityParam, lat: latParam, lon: lonParam }
-          : await resolveLocation(cityParam);
+          : cityParam.trim().toLowerCase() === DEFAULT_CITY.toLowerCase()
+            ? { city: DEFAULT_CITY, lat: DEFAULT_COORDS.lat, lon: DEFAULT_COORDS.lon }
+            : await resolveLocation(cityParam);
 
         setCity(location.city);
         setSearchInput(location.city);
 
-        const days = await fetchForecast(location.city, location.lat, location.lon);
+        const [{ days, meta }, currentWeather] = await Promise.all([
+          fetchForecastBundle(location.city, location.lat, location.lon),
+          fetchCurrentWeather(location.city, location.lat, location.lon),
+        ]);
         setForecastDays(days);
+        setForecastMeta(meta);
+        setCurrent(currentWeather);
 
         if (days.length > 0) {
           setActiveMonth(new Date(days[0].date).getMonth());
@@ -163,8 +223,13 @@ function WeatherPageContent() {
       const location = await resolveLocation(query);
       setCity(location.city);
 
-      const days = await fetchForecast(location.city, location.lat, location.lon);
+      const [{ days, meta }, currentWeather] = await Promise.all([
+        fetchForecastBundle(location.city, location.lat, location.lon),
+        fetchCurrentWeather(location.city, location.lat, location.lon),
+      ]);
       setForecastDays(days);
+      setForecastMeta(meta);
+      setCurrent(currentWeather);
       if (days.length > 0) {
         setActiveMonth(new Date(days[0].date).getMonth());
       }
@@ -188,8 +253,23 @@ function WeatherPageContent() {
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-[var(--border)] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-3xl font-black text-[var(--text-primary)]">{city} 30-Day Weather Forecast</h1>
-            <p className="text-sm text-[var(--text-secondary)] mt-1">Click month tabs and choose your week start preference.</p>
+            <h1 className="text-3xl font-black text-[var(--text-primary)]">{city} Weather Forecast</h1>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">Current values match dashboard widget. Daily cells show max/day and min/night.</p>
+            {current && (
+              <p className="text-sm text-[var(--text-secondary)] mt-1">
+                Now: {current.temperature !== null ? `${Math.round(current.temperature)}°C` : "--"} • Feels {current.feelsLike !== null ? `${Math.round(current.feelsLike)}°C` : "--"} • Humidity {current.humidity !== null ? `${Math.round(current.humidity)}%` : "--"} • Wind {current.wind !== null ? `${Math.round(current.wind)} km/h` : "--"}
+              </p>
+            )}
+            {forecastMeta && (
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                Coverage: {forecastMeta.rangeStart || "--"} to {forecastMeta.rangeEnd || "--"} • Source: {forecastMeta.provider}
+                {viewMode === "forecast-only"
+                  ? " • Showing forecast window only"
+                  : forecastMeta.includesClimateProjection
+                    ? " • Includes late-month climate projection"
+                    : ""}
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleSearch} className="flex gap-2 w-full lg:w-[360px]">
@@ -214,7 +294,7 @@ function WeatherPageContent() {
         <div className="px-5 py-4 border-b border-[var(--border)] overflow-x-auto">
           <div className="grid grid-cols-12 min-w-[720px] rounded-lg overflow-hidden border border-[var(--border)]">
             {MONTHS.map((month, monthIndex) => {
-              const enabled = forecastDays.some((day) => new Date(day.date).getMonth() === monthIndex);
+              const enabled = visibleDays.some((day) => new Date(day.date).getMonth() === monthIndex);
               return (
                 <button
                   key={month}
@@ -238,23 +318,45 @@ function WeatherPageContent() {
         <div className="px-5 py-4 flex items-center justify-between gap-3 flex-wrap border-b border-[var(--border)]">
           <h2 className="text-4xl font-light text-[var(--text-primary)]">{MONTHS[activeMonth]}</h2>
 
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-[var(--text-secondary)]">Start Week On</span>
-            <div className="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setWeekStart("sunday")}
-                className={`px-3 py-1.5 text-sm ${weekStart === "sunday" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
-              >
-                Sunday
-              </button>
-              <button
-                type="button"
-                onClick={() => setWeekStart("monday")}
-                className={`px-3 py-1.5 text-sm border-l border-[var(--border)] ${weekStart === "monday" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
-              >
-                Monday
-              </button>
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-[var(--text-secondary)]">Data Range</span>
+              <div className="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("forecast-only")}
+                  className={`px-3 py-1.5 text-sm ${viewMode === "forecast-only" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
+                >
+                  Forecast Only
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("full-year")}
+                  className={`px-3 py-1.5 text-sm border-l border-[var(--border)] ${viewMode === "full-year" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
+                >
+                  Full Year
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-[var(--text-secondary)]">Start Week On</span>
+              <div className="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setWeekStart("sunday")}
+                  className={`px-3 py-1.5 text-sm ${weekStart === "sunday" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
+                >
+                  Sunday
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWeekStart("monday")}
+                  className={`px-3 py-1.5 text-sm border-l border-[var(--border)] ${weekStart === "monday" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
+                >
+                  Monday
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -310,6 +412,11 @@ function WeatherPageContent() {
                     <div className="text-xl text-[var(--text-secondary)]">
                       Night +{cell.day.tempMin !== null ? Math.round(cell.day.tempMin) : "--"}°
                     </div>
+                    {cell.day.source === "climate" && (
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+                        Projection
+                      </div>
+                    )}
                   </div>
                 );
               })}
