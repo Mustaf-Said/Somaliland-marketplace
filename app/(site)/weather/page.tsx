@@ -37,30 +37,166 @@ type CalendarCell = {
   day: ForecastDay | null;
 };
 
+type ResolvedLocation = {
+  city: string;
+  lat: number;
+  lon: number;
+};
+
+type GeoPlace = {
+  name?: string;
+  admin1?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
+};
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DEFAULT_CITY = "Hargeisa";
 const DEFAULT_COORDS = { lat: 9.56, lon: 44.06 };
 
-async function resolveLocation(query: string) {
+function normalizeGeoText(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isExactCityMatch(query: string, place: GeoPlace) {
+  const cityName = typeof place.name === "string" ? normalizeGeoText(place.name) : "";
+  if (!cityName) return false;
+
+  const normalizedQuery = normalizeGeoText(query);
+  if (!normalizedQuery) return false;
+
+  const firstSegment = normalizedQuery.split(",")[0]?.trim() || "";
+
+  if (normalizedQuery === cityName) return true;
+  if (firstSegment === cityName) return true;
+  if (normalizedQuery.startsWith(`${cityName} `)) return true;
+
+  return false;
+}
+
+function formatLocationLabel(place: GeoPlace, fallback: string) {
+  const parts = [place?.name, place?.admin1, place?.country].filter((part) => typeof part === "string" && part.trim().length > 0);
+  return parts.length > 0 ? parts.join(", ") : fallback;
+}
+
+function levenshteinDistance(a: string, b: string) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+
+  for (let i = 1; i <= a.length; i += 1) {
+    let prevDiagonal = row[0];
+    row[0] = i;
+
+    for (let j = 1; j <= b.length; j += 1) {
+      const temp = row[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      row[j] = Math.min(
+        row[j] + 1,
+        row[j - 1] + 1,
+        prevDiagonal + cost
+      );
+      prevDiagonal = temp;
+    }
+  }
+
+  return row[b.length];
+}
+
+async function resolveLocation(query: string): Promise<ResolvedLocation | null> {
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) return null;
+
   const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  geoUrl.searchParams.set("name", query);
-  geoUrl.searchParams.set("count", "1");
+  geoUrl.searchParams.set("name", normalizedQuery);
+  geoUrl.searchParams.set("count", "5");
   geoUrl.searchParams.set("language", "en");
   geoUrl.searchParams.set("format", "json");
 
   const res = await fetch(geoUrl.toString());
+  if (!res.ok) {
+    throw new Error(`Geocoding request failed with status ${res.status}`);
+  }
+
   const json = await res.json();
-  const place = json?.results?.[0];
+  const results = Array.isArray(json?.results) ? json.results : [];
+  const place = results.find((candidate: GeoPlace) => isExactCityMatch(normalizedQuery, candidate));
 
   if (!place || typeof place.latitude !== "number" || typeof place.longitude !== "number") {
-    throw new Error("Location not found");
+    return null;
   }
 
   return {
-    city: place.name || query,
+    city: formatLocationLabel(place, normalizedQuery),
     lat: place.latitude,
     lon: place.longitude,
   };
+}
+
+async function fetchLocationSuggestions(query: string): Promise<ResolvedLocation[]> {
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) return [];
+  const normalizedLookup = normalizeGeoText(normalizedQuery);
+
+  const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  geoUrl.searchParams.set("name", normalizedQuery);
+  geoUrl.searchParams.set("count", "5");
+  geoUrl.searchParams.set("language", "en");
+  geoUrl.searchParams.set("format", "json");
+
+  const res = await fetch(geoUrl.toString());
+  if (!res.ok) {
+    throw new Error(`Geocoding suggestions request failed with status ${res.status}`);
+  }
+
+  const json = await res.json();
+  const results: GeoPlace[] = Array.isArray(json?.results) ? json.results : [];
+
+  const rankedSuggestions = results
+    .filter((place) => typeof place?.latitude === "number" && typeof place?.longitude === "number")
+    .map((place) => {
+      const cityName = typeof place.name === "string" ? normalizeGeoText(place.name) : "";
+      const distance = cityName ? levenshteinDistance(normalizedLookup, cityName) : Number.MAX_SAFE_INTEGER;
+
+      return {
+        city: formatLocationLabel(place, normalizedQuery),
+        lat: place.latitude as number,
+        lon: place.longitude as number,
+        distance,
+      };
+    })
+    .sort((a, b) => {
+      if (a.distance !== b.distance) return a.distance - b.distance;
+      return a.city.localeCompare(b.city);
+    });
+
+  const uniqueSuggestions: ResolvedLocation[] = [];
+  const seen = new Set<string>();
+
+  for (const suggestion of rankedSuggestions) {
+    const key = `${suggestion.city}-${suggestion.lat}-${suggestion.lon}`;
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    uniqueSuggestions.push({
+      city: suggestion.city,
+      lat: suggestion.lat,
+      lon: suggestion.lon,
+    });
+
+    if (uniqueSuggestions.length >= 3) break;
+  }
+
+  return uniqueSuggestions;
 }
 
 async function fetchForecastBundle(city: string, lat: number, lon: number): Promise<{ days: ForecastDay[]; meta: ForecastMeta | null }> {
@@ -136,6 +272,7 @@ function WeatherPageContent() {
   const [current, setCurrent] = useState<CurrentWeather | null>(null);
   const [forecastMeta, setForecastMeta] = useState<ForecastMeta | null>(null);
   const [forecastDays, setForecastDays] = useState<ForecastDay[]>([]);
+  const [searchSuggestions, setSearchSuggestions] = useState<ResolvedLocation[]>([]);
   const [viewMode, setViewMode] = useState<ForecastViewMode>("full-year");
   const [activeMonth, setActiveMonth] = useState(new Date().getMonth());
   const [weekStart, setWeekStart] = useState<WeekStart>("sunday");
@@ -193,18 +330,23 @@ function WeatherPageContent() {
     async function initialize() {
       setLoading(true);
       setError(null);
+      setSearchSuggestions([]);
 
       try {
-        const cityParam = searchParams.get("city") || DEFAULT_CITY;
+        const cityParam = (searchParams.get("city") || DEFAULT_CITY).trim();
         const latParam = Number(searchParams.get("lat"));
         const lonParam = Number(searchParams.get("lon"));
 
         const hasCoords = Number.isFinite(latParam) && Number.isFinite(lonParam);
-        const location = hasCoords
+        let location = hasCoords
           ? { city: cityParam, lat: latParam, lon: lonParam }
           : cityParam.trim().toLowerCase() === DEFAULT_CITY.toLowerCase()
             ? { city: DEFAULT_CITY, lat: DEFAULT_COORDS.lat, lon: DEFAULT_COORDS.lon }
             : await resolveLocation(cityParam);
+
+        if (!location) {
+          location = { city: DEFAULT_CITY, lat: DEFAULT_COORDS.lat, lon: DEFAULT_COORDS.lon };
+        }
 
         setCity(location.city);
         setSearchInput(location.city);
@@ -239,9 +381,17 @@ function WeatherPageContent() {
 
     setLoading(true);
     setError(null);
+    setSearchSuggestions([]);
 
     try {
       const location = await resolveLocation(query);
+      if (!location) {
+        const suggestions = await fetchLocationSuggestions(query);
+        setSearchSuggestions(suggestions);
+        setError(suggestions.length > 0 ? "City not found. Did you mean one of these?" : "City not found. Please check spelling and try again.");
+        return;
+      }
+
       setCity(location.city);
 
       const [{ days, meta }, currentWeather] = await Promise.all([
@@ -264,6 +414,40 @@ function WeatherPageContent() {
     } catch (searchError) {
       console.error(searchError);
       setError("Could not find that city. Try another one.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSuggestionSelect = async (location: ResolvedLocation) => {
+    setLoading(true);
+    setError(null);
+    setSearchSuggestions([]);
+
+    try {
+      setCity(location.city);
+      setSearchInput(location.city);
+
+      const [{ days, meta }, currentWeather] = await Promise.all([
+        fetchForecastBundle(location.city, location.lat, location.lon),
+        fetchCurrentWeather(location.city, location.lat, location.lon),
+      ]);
+      setForecastDays(days);
+      setForecastMeta(meta);
+      setCurrent(currentWeather);
+      if (days.length > 0) {
+        setActiveMonth(new Date(days[0].date).getMonth());
+      }
+
+      const params = new URLSearchParams({
+        city: location.city,
+        lat: String(location.lat),
+        lon: String(location.lon),
+      });
+      window.history.replaceState(null, "", `/weather?${params.toString()}`);
+    } catch (suggestionError) {
+      console.error(suggestionError);
+      setError("Unable to load weather for that location.");
     } finally {
       setLoading(false);
     }
@@ -331,6 +515,21 @@ function WeatherPageContent() {
               Search
             </button>
           </form>
+
+          {searchSuggestions.length > 0 && (
+            <div className="w-full lg:w-[360px] flex flex-wrap gap-2">
+              {searchSuggestions.map((suggestion) => (
+                <button
+                  key={`${suggestion.city}-${suggestion.lat}-${suggestion.lon}`}
+                  type="button"
+                  onClick={() => handleSuggestionSelect(suggestion)}
+                  className="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] text-xs text-[var(--text-primary)] hover:bg-amber-50"
+                >
+                  {suggestion.city}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="px-5 py-4 border-b border-[var(--border)] overflow-x-auto">

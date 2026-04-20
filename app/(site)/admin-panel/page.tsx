@@ -46,7 +46,7 @@ export default function AdminPanel() {
       ]);
 
       return {
-        publishedNews: articlesCount.count || 0,
+        /* publishedNews: articlesCount.count || 0, */
         pendingAds: pendingCount.count || 0,
         users: usersCount.count || 0,
         totalAds: totalAdsCount.count || 0
@@ -187,7 +187,7 @@ export default function AdminPanel() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         {[
-          { label: "Published News", value: stats?.publishedNews ?? 0 },
+          /* { label: "Published News", value: stats?.publishedNews ?? 0 }, */
           { label: "Pending Ads", value: stats?.pendingAds ?? 0 },
           { label: "Users", value: stats?.users ?? 0 },
           { label: "Total Ads", value: stats?.totalAds ?? 0 }

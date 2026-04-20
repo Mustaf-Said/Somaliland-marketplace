@@ -50,7 +50,6 @@ export async function middleware(request: NextRequest) {
 
   // Allow public routes even if SITE_LOCK=true
   const publicRoutes = [
-    "/world-news",
     "/_next",
     "/favicon.ico",
     "/api"
