@@ -11,9 +11,23 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Upload, X } from "lucide-react";
 
+type EditableAnnouncement = {
+  id: number;
+  title?: string | null;
+  content?: string | null;
+  category?: string | null;
+  listing_type?: string | null;
+  city?: string | null;
+  price?: number | null;
+  details?: Record<string, any> | null;
+  status?: string | null;
+};
+
 type CreateAdFormProps = {
   onSuccess?: () => void;
   guestSuccessRedirectUrl?: string;
+  initialAd?: EditableAnnouncement | null;
+  onCancel?: () => void;
 };
 
 const DEFAULT_LISTING_IMAGE_BY_TYPE: Record<string, string> = {
@@ -107,7 +121,7 @@ const ensureProfileExists = async (userId: string) => {
   return { ok: true };
 };
 
-export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: CreateAdFormProps) {
+export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initialAd, onCancel }: CreateAdFormProps) {
   const router = useRouter();
   const [type, setType] = useState("car");
   const [data, setData] = useState<Record<string, any>>({});
@@ -118,6 +132,51 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: Cre
   const [imageUrlInput, setImageUrlInput] = useState("");
 
   const set = (key: string, val: any) => setData((prev) => ({ ...prev, [key]: val }));
+
+  useEffect(() => {
+    if (!initialAd) {
+      setType("car");
+      setData({});
+      setImages([]);
+      setImageUrlInput("");
+      return;
+    }
+
+    const details = initialAd.details || {};
+    const resolvedType = initialAd.category || "other";
+
+    setType(resolvedType);
+    setData({
+      title: initialAd.title || "",
+      city: initialAd.city || details.city || "",
+      price: initialAd.price ?? details.price ?? "",
+      listing_type: initialAd.listing_type || details.listing_type || "sell",
+      contact_name: details.contact_name || "",
+      contact_phone: details.contact_phone || "",
+      contact_email: details.contact_email || "",
+      brand: details.brand || details.car_name || "",
+      model: details.model || "",
+      year: details.year || details.car_year || "",
+      mileage: details.mileage || details.mileage_km || "",
+      condition: details.condition || "used",
+      fuel_type: details.fuel_type || "",
+      transmission: details.transmission || "",
+      property_type: details.property_type || "apartment",
+      rooms: details.rooms || "",
+      bathrooms: details.bathrooms || "",
+      area_sqm: details.area_sqm || "",
+      address: details.address || "",
+      land_type: details.land_type || "residential",
+      location_details: details.location_details || "",
+      description: initialAd.content || details.item_details || ""
+    });
+
+    const nextImages = Array.isArray(details.images)
+      ? details.images.filter((value): value is string => typeof value === "string")
+      : [];
+    setImages(nextImages);
+    setImageUrlInput("");
+  }, [initialAd]);
 
   useEffect(() => {
     let isMounted = true;
@@ -209,6 +268,7 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: Cre
 
   const handleSubmit = async () => {
     const isGuestSubmission = !userId;
+    const isEditMode = !!initialAd;
     const title = String(data.title || "").trim();
     const city = String(data.city || "").trim();
     const description = String(data.description || "").trim();
@@ -289,8 +349,7 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: Cre
       };
     }
 
-    const { error } = await supabase.from("announcements").insert({
-      user_id: userId,
+    const announcementPayload = {
       title,
       content: description,
       type: "listing",
@@ -300,7 +359,16 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: Cre
       price,
       details,
       status: "pending"
-    });
+    };
+
+    const mutation = isEditMode
+      ? supabase.from("announcements").update(announcementPayload).eq("id", initialAd.id)
+      : supabase.from("announcements").insert({
+        user_id: userId,
+        ...announcementPayload
+      });
+
+    const { error } = await mutation;
 
     if (error) {
       const message = getErrorMessage(error);
@@ -316,13 +384,18 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: Cre
       return;
     }
 
-    toast.success("Ad submitted for approval!");
+    toast.success(isEditMode ? "Ad updated and sent for approval!" : "Ad submitted for approval!");
     setData({});
     setImages((prev) => {
       prev.forEach(revokeObjectUrl);
       return [];
     });
     setSaving(false);
+
+    if (isEditMode) {
+      onCancel?.();
+      return;
+    }
 
     if (isGuestSubmission && guestSuccessRedirectUrl) {
       router.push(guestSuccessRedirectUrl);
@@ -482,10 +555,17 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: Cre
         </div>
       </div>
 
-      <Button onClick={handleSubmit} disabled={saving} className="bg-amber-500 hover:bg-amber-600 text-white">
+      <div className="flex flex-wrap gap-3">
+        {initialAd && (
+          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
+            Cancel edit
+          </Button>
+        )}
+        <Button onClick={handleSubmit} disabled={saving} className="bg-amber-500 hover:bg-amber-600 text-white">
         {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-        Submit Ad for Approval
-      </Button>
+          {initialAd ? "Update Ad for Approval" : "Submit Ad for Approval"}
+        </Button>
+      </div>
       {!userId && (
         <p className="text-xs text-[var(--text-secondary)]">Posting as guest. Create an account to track your approved and pending ads in Dashboard.</p>
       )}

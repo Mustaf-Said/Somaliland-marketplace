@@ -10,8 +10,20 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LayoutDashboard, Loader2, MessageCircle, Star } from "lucide-react";
+import { Edit2, LayoutDashboard, Loader2, MessageCircle, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+
+type EditableAd = {
+  id: number;
+  title?: string | null;
+  content?: string | null;
+  category?: string | null;
+  listing_type?: string | null;
+  city?: string | null;
+  price?: number | null;
+  details?: Record<string, any> | null;
+  status?: string | null;
+};
 
 const DEFAULT_LISTING_IMAGE_BY_CATEGORY: Record<string, string> = {
   car: "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200",
@@ -36,6 +48,8 @@ function RelativeTime({ date }: { date?: string | null }) {
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("ads");
+  const [editingAd, setEditingAd] = useState<EditableAd | null>(null);
 
   const { data: authUser, isLoading: authLoading } = useQuery({
     queryKey: ["dashboard-user"],
@@ -69,7 +83,7 @@ export default function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, status, category, details, listing_type, created_at")
+        .select("id, title, content, status, category, listing_type, city, price, details, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
 
@@ -97,6 +111,39 @@ export default function Dashboard() {
 
   const handleAdSubmitted = () => {
     queryClient.invalidateQueries({ queryKey: ["my-ads", userId] });
+    setEditingAd(null);
+    setActiveTab("ads");
+  };
+
+  const startEdit = (ad: EditableAd) => {
+    setEditingAd(ad);
+    setActiveTab("create");
+  };
+
+  const cancelEdit = () => {
+    setEditingAd(null);
+    setActiveTab("ads");
+  };
+
+  const deleteAd = async (id: number) => {
+    const confirmed = window.confirm("Delete this ad?");
+    if (!confirmed) {
+      return;
+    }
+
+    const { error } = await supabase.from("announcements").delete().eq("id", id);
+    if (error) {
+      toast.error("Failed to delete ad.");
+      return;
+    }
+
+    if (editingAd?.id === id) {
+      setEditingAd(null);
+      setActiveTab("ads");
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["my-ads", userId] });
+    toast.success("Ad deleted.");
   };
 
   return (
@@ -130,7 +177,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
-        <Tabs defaultValue="ads" className="space-y-6 min-w-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 min-w-0">
           <TabsList className="bg-[var(--bg-secondary)]">
             <TabsTrigger value="ads">My Ads</TabsTrigger>
             <TabsTrigger value="create">Create Ad</TabsTrigger>
@@ -171,6 +218,16 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <div className="text-sm font-bold text-amber-600">{price}</div>
+                      <div className="flex items-center gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => startEdit(item as EditableAd)}>
+                          <Edit2 className="w-4 h-4 mr-2" />
+                          Edit
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => deleteAd(item.id)}>
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
+                        </Button>
+                      </div>
                     </div>
                   );
                 })}
@@ -181,7 +238,11 @@ export default function Dashboard() {
           <TabsContent value="create">
             <Card className="border border-[var(--border)]">
               <CardContent className="p-6">
-                <CreateAdForm onSuccess={handleAdSubmitted} />
+                <CreateAdForm
+                  onSuccess={handleAdSubmitted}
+                  onCancel={cancelEdit}
+                  initialAd={editingAd}
+                />
               </CardContent>
             </Card>
           </TabsContent>
