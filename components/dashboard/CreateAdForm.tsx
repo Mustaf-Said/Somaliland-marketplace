@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/api/supabaseClient";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +13,7 @@ import { Loader2, Upload, X } from "lucide-react";
 
 type CreateAdFormProps = {
   onSuccess?: () => void;
+  guestSuccessRedirectUrl?: string;
 };
 
 const DEFAULT_LISTING_IMAGE_BY_TYPE: Record<string, string> = {
@@ -105,7 +107,8 @@ const ensureProfileExists = async (userId: string) => {
   return { ok: true };
 };
 
-export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
+export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl }: CreateAdFormProps) {
+  const router = useRouter();
   const [type, setType] = useState("car");
   const [data, setData] = useState<Record<string, any>>({});
   const [images, setImages] = useState<string[]>([]);
@@ -142,19 +145,10 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
     if (files.length === 0) {
       return;
     }
-    if (!userId) {
-      toast.error("Please sign in to upload images.");
-      return;
-    }
     setUploading(true);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData.session?.access_token;
-
-      if (!accessToken) {
-        toast.error("Session expired. Please sign in again.");
-        return;
-      }
+      const accessToken = sessionData.session?.access_token || null;
 
       const uploadedUrls: string[] = [];
       for (const file of files) {
@@ -163,9 +157,11 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
 
         const response = await fetch("/api/upload-image", {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`
-          },
+          headers: accessToken
+            ? {
+              Authorization: `Bearer ${accessToken}`
+            }
+            : undefined,
           body: formData
         });
 
@@ -212,10 +208,7 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
   };
 
   const handleSubmit = async () => {
-    if (!userId) {
-      toast.error("Please sign in to create an ad.");
-      return;
-    }
+    const isGuestSubmission = !userId;
     const title = String(data.title || "").trim();
     const city = String(data.city || "").trim();
     const description = String(data.description || "").trim();
@@ -231,10 +224,12 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
       return;
     }
 
-    const profileState = await ensureProfileExists(userId);
-    if (!profileState.ok) {
-      toast.error(`Your profile is not ready yet. ${profileState.message}`);
-      return;
+    if (userId) {
+      const profileState = await ensureProfileExists(userId);
+      if (!profileState.ok) {
+        toast.error(`Your profile is not ready yet. ${profileState.message}`);
+        return;
+      }
     }
 
     setSaving(true);
@@ -313,7 +308,7 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
       if (message.includes("category_check") && type === "other") {
         toast.error("Database does not allow category 'other' yet. Run fix_announcements_category_check.sql in Supabase SQL Editor.");
       } else if (message.includes("announcements_user_id_fkey") || message.includes("23503")) {
-        toast.error("Your account profile is missing. Please sign out and sign in again, then retry.");
+        toast.error("Account profile relation failed. If you are signed in, sign out and sign in again, then retry.");
       } else {
         toast.error(`Failed to submit ad. ${message}`);
       }
@@ -328,6 +323,12 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
       return [];
     });
     setSaving(false);
+
+    if (isGuestSubmission && guestSuccessRedirectUrl) {
+      router.push(guestSuccessRedirectUrl);
+      return;
+    }
+
     onSuccess?.();
   };
 
@@ -485,6 +486,9 @@ export default function CreateAdForm({ onSuccess }: CreateAdFormProps) {
         {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
         Submit Ad for Approval
       </Button>
+      {!userId && (
+        <p className="text-xs text-[var(--text-secondary)]">Posting as guest. Create an account to track your approved and pending ads in Dashboard.</p>
+      )}
       <p className="text-xs text-[var(--text-secondary)]">This announcement is published after admin approval.</p>
     </div>
   );

@@ -10,7 +10,7 @@ import { supabase } from "@/api/supabaseClient";
 import {
   Home, ShoppingBag, Briefcase, CloudSun,
   User, LogOut, Menu, X, ChevronDown, Sun, Moon,
-  LayoutDashboard, Shield,
+  LayoutDashboard, Shield, PlusCircle,
   Newspaper,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -122,6 +122,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   const navItems = [
     { label: "Home", page: "Home", icon: Home },
     { label: "Weather", page: "Weather", icon: CloudSun },
+    { label: "Post Ad", page: "PostAd", icon: PlusCircle },
     {
       label: "Marketplace", icon: ShoppingBag, children: [
         { label: "Cars", page: "MarketplaceCars" },
@@ -375,7 +376,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
 
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed">Your Your all-in-one marketplace for approved listings — buy, sell, or rent cars, properties, land, and everything from everyday items to big investments.</p>
+                <p className="text-sm leading-relaxed">Your all-in-one marketplace for approved listings — buy, sell, or rent cars, properties, land, and everything from everyday items to big investments.</p>
               </div>
               <div>
                 <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Marketplace</h4>
@@ -434,20 +435,20 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               <div>
                 <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Safety Tips</h4>
                 <div className="space-y-2">
-                  <span>- Always meet in safe public places<br /></span>
-                  <span>- Verify the product before payment<br /></span>
-                  <span>- Avoid deals that seem too good to be true</span>
+                  <span>Always meet in safe public places<br /></span>
+                  <span>Verify the product before payment<br /></span>
+                  <span>Avoid deals that seem too good to be true</span>
                 </div>
               </div>
             </div>
-            <div className=" grid grid-cols-2 border-t border-white/10 mt-10 pt-6 text-xs">
+            <div className=" flex flex-row justify-between border-t border-white/10 mt-10 pt-6 text-xs">
               <div>
                 © {new Date().getFullYear()} <Link href={"https://raygalroyal.com/"} target="_blank" className=" hover:text-amber-400 font-bold">RaygalRoyal. All rights reserved.</Link>
               </div>
-              <div className="flex flex-row space-x-3 " >
-                <Link href={createPageUrl("MarketplaceCars")} className="block text-sm hover:text-amber-400 transition-colors">About Us</Link>
-                <Link href={createPageUrl("MarketplaceHouses")} className="block text-sm hover:text-amber-400 transition-colors">Terms & Conditions</Link>
-                <Link href={createPageUrl("MarketplaceLand")} className="block text-sm hover:text-amber-400 transition-colors">Privacy Policy</Link>
+              <div className="flex flex-row space-x-3" >
+                <Link href={"/about"} className="block text-sm hover:text-amber-400 transition-colors">About Us</Link>
+                <Link href={"/terms"} className="block text-sm hover:text-amber-400 transition-colors">Terms & Conditions</Link>
+                <Link href={"/privacy"} className="block text-sm hover:text-amber-400 transition-colors">Privacy Policy</Link>
               </div>
             </div>
           </div>

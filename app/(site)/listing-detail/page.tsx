@@ -35,6 +35,7 @@ function ListingDetailContent() {
         .from("announcements")
         .select("id, title, listing_type, category, details, city, price")
         .eq("id", Number(id))
+        .eq("status", "approved")
         .single();
 
       if (error) throw error;

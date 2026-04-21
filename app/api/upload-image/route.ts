@@ -14,15 +14,15 @@ export async function POST(request: NextRequest) {
     const authHeader = request.headers.get("authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
 
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const supabase = getSupabaseServer();
-    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    let uploaderId = "guest";
 
-    if (authError || !authData.user) {
-      return NextResponse.json({ error: "Invalid session" }, { status: 401 });
+    if (token) {
+      const { data: authData, error: authError } = await supabase.auth.getUser(token);
+      if (authError || !authData.user) {
+        return NextResponse.json({ error: "Invalid session" }, { status: 401 });
+      }
+      uploaderId = authData.user.id;
     }
 
     const formData = await request.formData();
@@ -41,7 +41,8 @@ export async function POST(request: NextRequest) {
     ].filter(Boolean)));
 
     const safeName = sanitizeFileName(file.name);
-    const path = `announcements/${authData.user.id}/${Date.now()}-${safeName}`;
+    const randomPart = Math.random().toString(36).slice(2, 10);
+    const path = `announcements/${uploaderId}/${Date.now()}-${randomPart}-${safeName}`;
 
     let lastError: any = null;
     let uploadedBucket: string | null = null;
