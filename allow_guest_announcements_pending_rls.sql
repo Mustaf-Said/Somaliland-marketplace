@@ -26,6 +26,41 @@ BEGIN
     FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'announcements'
+      AND policyname = 'Authenticated users can update own announcements'
+  ) THEN
+    CREATE POLICY "Authenticated users can update own announcements"
+      ON public.announcements
+      FOR UPDATE
+      TO authenticated
+      USING (auth.uid() = user_id)
+      WITH CHECK (auth.uid() = user_id);
+  END IF;
+END $$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'announcements'
+      AND policyname = 'Authenticated users can delete own announcements'
+  ) THEN
+    CREATE POLICY "Authenticated users can delete own announcements"
+      ON public.announcements
+      FOR DELETE
+      TO authenticated
+      USING (auth.uid() = user_id);
+  END IF;
+END $$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'announcements'
       AND policyname = 'Authenticated users can read own announcements'
   ) THEN
     CREATE POLICY "Authenticated users can read own announcements"
@@ -33,6 +68,30 @@ BEGIN
       FOR SELECT
       TO authenticated
       USING (auth.uid() = user_id);
+  END IF;
+END $$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'announcements'
+      AND policyname = 'Admins can delete announcements'
+  ) THEN
+    CREATE POLICY "Admins can delete announcements"
+      ON public.announcements
+      FOR DELETE
+      TO authenticated
+      USING (
+        EXISTS (
+          SELECT 1
+          FROM public.profiles p
+          WHERE p.id = auth.uid()
+            AND lower(trim(coalesce(p.role, ''))) = 'admin'
+        )
+      );
   END IF;
 END $$;
 
