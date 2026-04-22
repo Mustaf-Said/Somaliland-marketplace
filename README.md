@@ -65,3 +65,7 @@ Required environment variables:
 - `MAILERSEND_API_KEY`
 - `MAILERSEND_FROM_EMAIL` (or `CONTACT_FROM_EMAIL`)
 - `MAILERSEND_FROM_NAME` (optional)
+
+To enable server-side duplicate protection (same sender -> same seller -> same listing), run:
+
+- `create_contact_seller_messages_table.sql`

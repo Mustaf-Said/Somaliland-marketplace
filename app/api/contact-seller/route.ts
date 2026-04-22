@@ -91,6 +91,50 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Seller email is missing on this listing." }, { status: 400 });
     }
 
+    const normalizedRecipientEmail = recipientEmail.toLowerCase();
+    const normalizedSenderEmail = senderEmail.toLowerCase();
+    const isGuestSender = !normalizedSenderEmail;
+    let senderIdentity: string | null = null;
+
+    // Duplicate prevention is enforced for guests only.
+    if (isGuestSender) {
+      const forwardedFor = request.headers.get("x-forwarded-for") || "";
+      const clientIp = forwardedFor.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || "unknown";
+      senderIdentity = `guest:${clientIp}`;
+
+      const { data: reservationRows, error: reservationError } = await supabase
+        .from("contact_seller_messages")
+        .upsert(
+          {
+            listing_id: listing.id,
+            recipient_email: normalizedRecipientEmail,
+            sender_identity: senderIdentity,
+            sender_email: null,
+            message_preview: message.slice(0, 280),
+          },
+          {
+            onConflict: "listing_id,recipient_email,sender_identity",
+            ignoreDuplicates: true,
+          }
+        )
+        .select("id");
+
+      if (reservationError) {
+        console.error("[contact-seller] Failed to reserve send slot:", reservationError);
+        return NextResponse.json(
+          { error: "Could not validate duplicate send. Please try again." },
+          { status: 500 }
+        );
+      }
+
+      if (!reservationRows || reservationRows.length === 0) {
+        return NextResponse.json(
+          { error: "You have already sent a message to this seller." },
+          { status: 409 }
+        );
+      }
+    }
+
     const mailerSendKey = (process.env.MAILERSEND_API_KEY || "").trim();
     const fromEmail = ((process.env.MAILERSEND_FROM_EMAIL || process.env.CONTACT_FROM_EMAIL || "").trim());
     const fromName = (process.env.MAILERSEND_FROM_NAME || "Sahal Marketplace").trim();
@@ -175,6 +219,17 @@ export async function POST(request: NextRequest) {
       const errorText = await mailerSendResponse.text();
       console.error("[contact-seller] MailerSend error:", errorText);
       const detail = getMailerSendErrorMessage(errorText);
+
+      // Roll back guest reservation if email delivery fails so sender can retry.
+      if (senderIdentity) {
+        await supabase
+          .from("contact_seller_messages")
+          .delete()
+          .eq("listing_id", listing.id)
+          .eq("recipient_email", normalizedRecipientEmail)
+          .eq("sender_identity", senderIdentity);
+      }
+
       return NextResponse.json(
         { error: detail },
         { status: 502 }
