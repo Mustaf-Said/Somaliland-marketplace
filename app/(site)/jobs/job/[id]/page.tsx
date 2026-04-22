@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
+import JobApplicationDialog from "@/components/jobs/JobApplicationDialog";
 
 export default async function JobDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -152,9 +153,18 @@ export default async function JobDetailsPage({ params }: { params: Promise<{ id:
                     </div>
                   </div>
                 </div>
-                <Button className="w-full mt-6 bg-[var(--navy)] text-white hover:bg-[var(--navy-light)]">
-                  Apply Now
-                </Button>
+                <div className="mt-6">
+                  <JobApplicationDialog
+                    job={{
+                      id: jobId,
+                      companyName: job.company_name,
+                      contactPerson: job.contact_person,
+                      email: job.email,
+                      jobPosition: job.job_position,
+                      workLocation: job.work_location,
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>
