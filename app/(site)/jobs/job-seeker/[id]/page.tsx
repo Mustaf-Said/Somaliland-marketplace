@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
+import ContactCandidateDialog from "@/components/jobs/ContactCandidateDialog";
 
 export default async function JobSeekerDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -134,11 +135,17 @@ export default async function JobSeekerDetailsPage({ params }: { params: Promise
                     </div>
                   </div>
                 </div>
-                <Link href={`mailto:${seeker.email}`}>
-                  <Button className="w-full mt-6 bg-amber-600 text-white hover:bg-amber-700">
-                    Send Email
-                  </Button>
-                </Link>
+                <div className="mt-6">
+                  <ContactCandidateDialog
+                    seeker={{
+                      id: seekerId,
+                      fullName: seeker.full_name,
+                      email: seeker.email,
+                      jobTitle: seeker.job_title,
+                      location: seeker.preferred_location,
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>
