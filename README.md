@@ -55,3 +55,17 @@ A full-featured Next.js 15 platform combining news aggregation, marketplace list
 git clone https://github.com/Mustaf-Said/newsProjekt.git
 cd newsProjekt
 ```
+
+## ✉️ Marketplace Contact Flow
+
+The listing contact form sends email through the server endpoint `POST /api/contact-seller`.
+
+Required environment variables:
+
+- `MAILERSEND_API_KEY`
+- `MAILERSEND_FROM_EMAIL` (or `CONTACT_FROM_EMAIL`)
+- `MAILERSEND_FROM_NAME` (optional)
+
+To enable server-side duplicate protection (same sender -> same seller -> same listing), run:
+
+- `create_contact_seller_messages_table.sql`

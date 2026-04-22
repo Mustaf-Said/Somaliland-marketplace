@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/api/supabaseClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
   MapPin,
   Phone,
   Send,
+  CheckCircle2,
   User
 } from "lucide-react";
 
@@ -23,6 +25,10 @@ function ListingDetailContent() {
   const [imgIdx, setImgIdx] = useState(0);
   const [msgBody, setMsgBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [alreadySentToSeller, setAlreadySentToSeller] = useState(false);
+  const [sentNow, setSentNow] = useState(false);
+  const [viewerEmail, setViewerEmail] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   const id = searchParams.get("id");
   const type = searchParams.get("type") || "listing";
@@ -104,10 +110,96 @@ function ListingDetailContent() {
     return listing.images;
   }, [listing]);
 
+  const getSellerSentKey = (contactEmail?: string) => {
+    const normalized = (contactEmail || "").trim().toLowerCase();
+    return `listing-contact-sent:${normalized}`;
+  };
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) {
+        return;
+      }
+      setViewerEmail(data?.user?.email || null);
+      setAuthChecked(true);
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!listing?.contact_email || typeof window === "undefined" || !authChecked) {
+      return;
+    }
+
+    // Guests are blocked from duplicate sends in this browser.
+    if (viewerEmail) {
+      setAlreadySentToSeller(false);
+      setSentNow(false);
+      return;
+    }
+
+    const key = getSellerSentKey(listing.contact_email);
+    const hasSent = Boolean(window.localStorage.getItem(key));
+    setAlreadySentToSeller(hasSent);
+  }, [listing?.contact_email, authChecked, viewerEmail]);
+
   const sendMessage = async () => {
+    if (!msgBody.trim()) {
+      toast.error("Please write a message first.");
+      return;
+    }
+
+    if (alreadySentToSeller && !viewerEmail) {
+      toast.error("You have already sent a message to this seller.");
+      return;
+    }
+
     setSending(true);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    setSending(false);
+
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      const senderEmail = authData?.user?.email || viewerEmail || null;
+      const isGuestSender = !senderEmail;
+
+      const response = await fetch("/api/contact-seller", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          listingId: listing.id,
+          message: msgBody.trim(),
+          senderEmail
+        })
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        const message = payload?.error || "Failed to send email.";
+        throw new Error(message);
+      }
+
+      toast.success("Your email has been sent.");
+      if (isGuestSender && listing?.contact_email && typeof window !== "undefined") {
+        const key = getSellerSentKey(listing.contact_email);
+        window.localStorage.setItem(key, new Date().toISOString());
+        setAlreadySentToSeller(true);
+        setSentNow(true);
+      } else {
+        setAlreadySentToSeller(false);
+        setSentNow(false);
+      }
+      setMsgBody("");
+    } catch (error: any) {
+      toast.error(error?.message || "We could not send your email. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   if (isLoading) {
@@ -235,22 +327,47 @@ function ListingDetailContent() {
               </a>
             )}
             {listing.contact_email && (
-              <a href={`mailto:${listing.contact_email}`} className="flex items-center gap-2 text-sm mb-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              <p className="flex items-center gap-2 text-sm mb-4 text-[var(--text-secondary)]">
                 <Mail className="w-4 h-4" /> {listing.contact_email}
-              </a>
+              </p>
             )}
-            <div className="space-y-3">
-              <Textarea
-                placeholder="Write your message..."
-                value={msgBody}
-                onChange={(e) => setMsgBody(e.target.value)}
-                rows={4}
-              />
-              <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
-                {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                Send Message
-              </Button>
-            </div>
+            {alreadySentToSeller && !viewerEmail ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 mt-0.5 text-emerald-600" />
+                  <div>
+                    <p className="font-bold text-emerald-900">
+                      {sentNow ? "Your message was sent successfully." : "You already contacted this seller."}
+                    </p>
+                    <p className="text-sm mt-1 text-emerald-800">
+                      {sentNow
+                        ? "Thanks! The seller has received your message."
+                        : "You can contact this seller again later if needed."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toast.error("You have already sent a message to this seller.")}
+                  className="mt-3 text-sm font-semibold text-emerald-900 underline underline-offset-4"
+                >
+                  Send again
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <Textarea
+                  placeholder="Write your message..."
+                  value={msgBody}
+                  onChange={(e) => setMsgBody(e.target.value)}
+                  rows={4}
+                />
+                <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                  {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                  Send Message
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -248,6 +248,44 @@ export type Database = {
           },
         ]
       }
+      contact_seller_messages: {
+        Row: {
+          created_at: string
+          id: number
+          listing_id: number
+          message_preview: string | null
+          recipient_email: string
+          sender_email: string | null
+          sender_identity: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          listing_id: number
+          message_preview?: string | null
+          recipient_email: string
+          sender_email?: string | null
+          sender_identity: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          listing_id?: number
+          message_preview?: string | null
+          recipient_email?: string
+          sender_email?: string | null
+          sender_identity?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_seller_messages_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       news_update_logs: {
         Row: {
           error_message: string | null
