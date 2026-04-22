@@ -56,16 +56,17 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
         </div>
       </Link>
       <div className="p-4">
-        <div className="flex items-start justify-between mb-2">
-          <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-amber-600 transition-colors">
-            {listing.title}
-          </h3>
-        </div>
-        <p className="text-xl font-black text-amber-600 mb-2">
-          {listing.currency || "$"}{listing.price?.toLocaleString()}
-          {listing.listing_type === "rent" && <span className="text-sm font-normal text-[var(--text-secondary)]">/mo</span>}
-        </p>
-
+        <Link href={createPageUrl(`ListingDetail?type=${type}&id=${listing.id}`)}>
+          <div className="flex items-start justify-between mb-2">
+            <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-amber-600 transition-colors">
+              {listing.title}
+            </h3>
+          </div>
+          <p className="text-xl font-black text-amber-600 mb-2">
+            {listing.currency || "$"}{listing.price?.toLocaleString()}
+            {listing.listing_type === "rent" && <span className="text-sm font-normal text-[var(--text-secondary)]">/mo</span>}
+          </p>
+        </Link>
         <div className="flex flex-wrap gap-2 mb-3 text-xs text-[var(--text-secondary)]">
           {type === "car" && (
             <>
