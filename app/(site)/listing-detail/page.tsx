@@ -7,6 +7,7 @@ import { supabase } from "@/api/supabaseClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import {
   ChevronLeft,
   ChevronRight,
@@ -105,9 +106,42 @@ function ListingDetailContent() {
   }, [listing]);
 
   const sendMessage = async () => {
+    if (!msgBody.trim()) {
+      toast.error("Please write a message first.");
+      return;
+    }
+
     setSending(true);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    setSending(false);
+
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      const senderEmail = authData?.user?.email || null;
+
+      const response = await fetch("/api/contact-seller", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          listingId: listing.id,
+          message: msgBody.trim(),
+          senderEmail
+        })
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        const message = payload?.error || "Failed to send email.";
+        throw new Error(message);
+      }
+
+      toast.success("Your email has been sent.");
+      setMsgBody("");
+    } catch (error: any) {
+      toast.error(error?.message || "We could not send your email. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   if (isLoading) {
@@ -235,9 +269,9 @@ function ListingDetailContent() {
               </a>
             )}
             {listing.contact_email && (
-              <a href={`mailto:${listing.contact_email}`} className="flex items-center gap-2 text-sm mb-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              <p className="flex items-center gap-2 text-sm mb-4 text-[var(--text-secondary)]">
                 <Mail className="w-4 h-4" /> {listing.contact_email}
-              </a>
+              </p>
             )}
             <div className="space-y-3">
               <Textarea
