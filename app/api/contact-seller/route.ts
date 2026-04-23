@@ -72,16 +72,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (senderUserId === listing.user_id) {
-      return NextResponse.json(
-        { error: "You cannot send a message to your own listing." },
-        { status: 400 }
-      );
-    }
-
     const senderIdentity = `user:${senderUserId}:${Date.now()}`;
     const normalizedRecipientEmail = recipientEmail.toLowerCase();
     const normalizedSenderEmail = senderEmail ? senderEmail.toLowerCase() : null;
+
+    if (normalizedSenderEmail && normalizedRecipientEmail === normalizedSenderEmail) {
+      return NextResponse.json(
+        { error: "You cannot send a message to yourself." },
+        { status: 400 }
+      );
+    }
 
     const { error: insertError } = await supabase
       .from("contact_seller_messages")
