@@ -63,17 +63,22 @@ type ConversationSummary = {
   unreadCount: number;
 };
 
+function toListingId(value: unknown): number | null {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function isThreadMessageForPair(
   message: {
     sender_email?: string | null;
     recipient_email?: string | null;
-    listing_id?: number;
+    listing_id?: number | string | null;
   },
   listingId: number,
   currentEmail: string,
   counterpartEmail: string
 ) {
-  if (!message || message.listing_id !== listingId) {
+  if (!message || toListingId(message.listing_id) !== toListingId(listingId)) {
     return false;
   }
 
@@ -130,6 +135,7 @@ export default function Dashboard() {
 
   const userId = authUser?.id || null;
   const userEmail = authUser?.email || null;
+  const normalizedUserEmail = userEmail?.toLowerCase() || null;
 
   const { data: profile } = useQuery({
     queryKey: ["dashboard-profile", userId],
@@ -164,12 +170,12 @@ export default function Dashboard() {
 
   const { data: inboxMessages = [] } = useQuery({
     queryKey: ["seller-inbox", userId, userEmail],
-    enabled: !!userId && !!userEmail,
+    enabled: !!userId && !!normalizedUserEmail,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("contact_seller_messages")
         .select("id, created_at, sender_email, recipient_email, message_preview, listing_id, announcements!contact_seller_messages_listing_id_fkey(title)")
-        .or(`sender_email.eq.${userEmail},recipient_email.eq.${userEmail}`)
+        .or(`sender_email.eq.${normalizedUserEmail},recipient_email.eq.${normalizedUserEmail}`)
         .order("created_at", { ascending: false })
         .limit(50);
 
@@ -262,14 +268,14 @@ export default function Dashboard() {
 
   const { data: threadMessages = [] } = useQuery({
     queryKey: ["seller-thread", userId, threadTarget?.listingId, threadTarget?.counterpartEmail],
-    enabled: !!userId && !!userEmail && !!threadTarget,
+    enabled: !!userId && !!normalizedUserEmail && !!threadTarget,
     queryFn: async () => {
-      if (!threadTarget || !userEmail) {
+      if (!threadTarget || !normalizedUserEmail) {
         return [];
       }
 
       const counterpartEmail = threadTarget.counterpartEmail.toLowerCase();
-      const currentEmail = userEmail.toLowerCase();
+      const currentEmail = normalizedUserEmail;
       const { data, error } = await supabase
         .from("contact_seller_messages")
         .select("id, created_at, sender_email, recipient_email, message_preview")
@@ -283,11 +289,11 @@ export default function Dashboard() {
   });
 
   useEffect(() => {
-    if (!userEmail || !userId) {
+    if (!normalizedUserEmail || !userId) {
       return;
     }
 
-    const currentEmail = userEmail.toLowerCase();
+    const currentEmail = normalizedUserEmail;
     const inboxQueryKey = ["seller-inbox", userId, userEmail] as const;
     const threadQueryKey = threadTarget
       ? (["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] as const)
@@ -299,9 +305,10 @@ export default function Dashboard() {
       sender_email?: string | null;
       recipient_email?: string | null;
       message_preview?: string | null;
-      listing_id?: number;
+      listing_id?: number | string | null;
     }) => {
-      if (!nextMessage?.id || !nextMessage.listing_id) {
+      const nextListingId = toListingId(nextMessage?.listing_id);
+      if (!nextMessage?.id || !nextListingId) {
         return;
       }
 
@@ -325,15 +332,15 @@ export default function Dashboard() {
             sender_email: nextMessage.sender_email || null,
             recipient_email: nextMessage.recipient_email || null,
             message_preview: nextMessage.message_preview || null,
-            listing_id: nextMessage.listing_id,
+            listing_id: nextListingId,
             announcements: null,
           },
           ...existing,
         ];
       });
 
-      if (threadQueryKey && nextMessage.listing_id === threadTarget?.listingId) {
-        const threadCurrentEmail = userEmail.toLowerCase();
+      if (threadQueryKey && nextListingId === threadTarget?.listingId) {
+        const threadCurrentEmail = normalizedUserEmail;
         const threadCounterpartEmail = threadTarget?.counterpartEmail?.toLowerCase() || "";
         if (!threadTarget || !threadCounterpartEmail) {
           return;
@@ -357,7 +364,7 @@ export default function Dashboard() {
               sender_email: nextMessage.sender_email || null,
               recipient_email: nextMessage.recipient_email || null,
               message_preview: nextMessage.message_preview || null,
-              listing_id: nextMessage.listing_id,
+              listing_id: nextListingId,
             },
           ];
         });
@@ -372,7 +379,7 @@ export default function Dashboard() {
           event: "*",
           schema: "public",
           table: "contact_seller_messages",
-          filter: `recipient_email=eq.${userEmail}`,
+          filter: `recipient_email=eq.${normalizedUserEmail}`,
         },
         (payload) => {
           upsertInboxMessage(payload.new as any);
@@ -384,7 +391,7 @@ export default function Dashboard() {
           event: "*",
           schema: "public",
           table: "contact_seller_messages",
-          filter: `sender_email=eq.${userEmail}`,
+          filter: `sender_email=eq.${normalizedUserEmail}`,
         },
         (payload) => {
           upsertInboxMessage(payload.new as any);
@@ -395,15 +402,17 @@ export default function Dashboard() {
     return () => {
       supabase.removeChannel(inboxChannel);
     };
-  }, [queryClient, threadTarget, userEmail, userId]);
+  }, [normalizedUserEmail, queryClient, threadTarget, userEmail, userId]);
 
   // Live chat: Subscribe to thread-specific messages for real-time updates
   useEffect(() => {
-    if (!threadTarget || !userEmail || !userId) {
+    if (!threadTarget || !normalizedUserEmail || !userId) {
       return;
     }
 
     const threadChannelName = `seller-thread-${userId}-${threadTarget.listingId}-${threadTarget.counterpartEmail.toLowerCase()}`;
+
+    const threadQueryKey = ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] as const;
 
     const threadChannel = supabase
       .channel(threadChannelName)
@@ -422,20 +431,20 @@ export default function Dashboard() {
             sender_email?: string | null;
             recipient_email?: string | null;
             message_preview?: string | null;
-            listing_id?: number;
+            listing_id?: number | string | null;
           };
 
-          if (!nextMessage?.id || nextMessage.listing_id !== threadTarget.listingId) {
+          const nextListingId = toListingId(nextMessage?.listing_id);
+
+          if (!nextMessage?.id || nextListingId !== threadTarget.listingId) {
             return;
           }
 
-          const currentEmail = userEmail.toLowerCase();
+          const currentEmail = normalizedUserEmail;
           const counterpartEmail = threadTarget.counterpartEmail.toLowerCase();
           if (!isThreadMessageForPair(nextMessage, threadTarget.listingId, currentEmail, counterpartEmail)) {
             return;
           }
-
-          const threadQueryKey = ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] as const;
 
           queryClient.setQueryData(threadQueryKey, (current: any[] | undefined) => {
             const existing = current || [];
@@ -451,7 +460,7 @@ export default function Dashboard() {
                 sender_email: nextMessage.sender_email || null,
                 recipient_email: nextMessage.recipient_email || null,
                 message_preview: nextMessage.message_preview || null,
-                listing_id: nextMessage.listing_id,
+                listing_id: nextListingId,
               },
             ];
           });
@@ -459,12 +468,17 @@ export default function Dashboard() {
           queryClient.invalidateQueries({ queryKey: threadQueryKey });
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          // Pull latest messages once when websocket is ready to avoid missing inserts during handshake.
+          queryClient.invalidateQueries({ queryKey: threadQueryKey });
+        }
+      });
 
     return () => {
       supabase.removeChannel(threadChannel);
     };
-  }, [threadTarget, userEmail, userId, queryClient]);
+  }, [normalizedUserEmail, threadTarget, userId, queryClient]);
 
   useEffect(() => {
     if (!threadTarget || !userEmail || !userId) {
