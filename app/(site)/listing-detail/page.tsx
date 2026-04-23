@@ -144,16 +144,42 @@ function ListingDetailContent() {
   const canUseInternalMessage = Boolean(viewerHasAccount && sellerHasAccount && !isOwnListing);
   const canUseMailto = Boolean(listing?.contact_email);
 
+  const { data: sellerProfile } = useQuery({
+    queryKey: ["listing-seller-profile", listing?.user_id],
+    enabled: !!listing?.user_id,
+    queryFn: async () => {
+      if (!listing?.user_id) {
+        return null;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("email")
+        .eq("id", listing.user_id)
+        .maybeSingle();
+
+      if (error) {
+        throw error;
+      }
+
+      return data;
+    },
+  });
+
+  const sellerAccountEmail = useMemo(() => {
+    const email = sellerProfile?.email;
+    return typeof email === "string" && email.trim().length > 0 ? email.trim().toLowerCase() : null;
+  }, [sellerProfile?.email]);
+
   useEffect(() => {
-    if (!listing?.contact_email || !viewerEmail || !viewerUserId || !listing?.id) {
+    if (!sellerAccountEmail || !viewerEmail || !viewerUserId || !listing?.id) {
       setSellerOnline(false);
       setPresenceStatus("connecting");
       return;
     }
 
     const currentEmail = viewerEmail.toLowerCase();
-    const sellerEmail = listing.contact_email.toLowerCase();
-    const participantsKey = [currentEmail, sellerEmail].sort().join("::");
+    const participantsKey = [currentEmail, sellerAccountEmail].sort().join("::");
     const presenceRoom = `seller-presence-${listing.id}-${participantsKey}`;
 
     const presenceChannel = supabase.channel(presenceRoom, {
@@ -171,7 +197,7 @@ function ListingDetailContent() {
       for (const metas of Object.values(state)) {
         for (const meta of metas || []) {
           const metaEmail = typeof meta.userEmail === "string" ? meta.userEmail.toLowerCase() : "";
-          if (metaEmail === sellerEmail) {
+          if (metaEmail === sellerAccountEmail) {
             isSellerOnline = true;
             break;
           }
@@ -214,7 +240,7 @@ function ListingDetailContent() {
       void presenceChannel.untrack?.();
       supabase.removeChannel(presenceChannel);
     };
-  }, [listing?.contact_email, listing?.id, viewerEmail, viewerUserId]);
+  }, [sellerAccountEmail, listing?.id, viewerEmail, viewerUserId]);
 
   const sendMessage = async () => {
     if (!canUseInternalMessage) {
@@ -240,7 +266,7 @@ function ListingDetailContent() {
           message: msgBody.trim(),
           senderEmail: viewerEmail,
           senderUserId: viewerUserId,
-          recipientEmail: listing.contact_email
+          recipientEmail: sellerAccountEmail || listing.contact_email
         })
       });
 

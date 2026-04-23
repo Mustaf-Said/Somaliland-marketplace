@@ -63,6 +63,29 @@ type ConversationSummary = {
   unreadCount: number;
 };
 
+function isThreadMessageForPair(
+  message: {
+    sender_email?: string | null;
+    recipient_email?: string | null;
+    listing_id?: number;
+  },
+  listingId: number,
+  currentEmail: string,
+  counterpartEmail: string
+) {
+  if (!message || message.listing_id !== listingId) {
+    return false;
+  }
+
+  const sender = message.sender_email?.toLowerCase() || "";
+  const recipient = message.recipient_email?.toLowerCase() || "";
+
+  return (
+    (sender === currentEmail && recipient === counterpartEmail) ||
+    (sender === counterpartEmail && recipient === currentEmail)
+  );
+}
+
 const DEFAULT_LISTING_IMAGE_BY_CATEGORY: Record<string, string> = {
   car: "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200",
   house: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=200",
@@ -251,7 +274,7 @@ export default function Dashboard() {
         .from("contact_seller_messages")
         .select("id, created_at, sender_email, recipient_email, message_preview")
         .eq("listing_id", threadTarget.listingId)
-        .or(`sender_email.eq.${currentEmail},recipient_email.eq.${currentEmail},sender_email.eq.${counterpartEmail},recipient_email.eq.${counterpartEmail}`)
+        .or(`and(sender_email.eq.${currentEmail},recipient_email.eq.${counterpartEmail}),and(sender_email.eq.${counterpartEmail},recipient_email.eq.${currentEmail})`)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
@@ -310,6 +333,16 @@ export default function Dashboard() {
       });
 
       if (threadQueryKey && nextMessage.listing_id === threadTarget?.listingId) {
+        const threadCurrentEmail = userEmail.toLowerCase();
+        const threadCounterpartEmail = threadTarget?.counterpartEmail?.toLowerCase() || "";
+        if (!threadTarget || !threadCounterpartEmail) {
+          return;
+        }
+
+        if (!isThreadMessageForPair(nextMessage, threadTarget.listingId, threadCurrentEmail, threadCounterpartEmail)) {
+          return;
+        }
+
         queryClient.setQueryData(threadQueryKey, (current: any[] | undefined) => {
           const existing = current || [];
           if (existing.some((item) => item.id === nextMessage.id)) {
@@ -393,6 +426,12 @@ export default function Dashboard() {
           };
 
           if (!nextMessage?.id || nextMessage.listing_id !== threadTarget.listingId) {
+            return;
+          }
+
+          const currentEmail = userEmail.toLowerCase();
+          const counterpartEmail = threadTarget.counterpartEmail.toLowerCase();
+          if (!isThreadMessageForPair(nextMessage, threadTarget.listingId, currentEmail, counterpartEmail)) {
             return;
           }
 
