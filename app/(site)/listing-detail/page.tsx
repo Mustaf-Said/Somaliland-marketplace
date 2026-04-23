@@ -6,8 +6,17 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/api/supabaseClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/Button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
@@ -25,10 +34,9 @@ function ListingDetailContent() {
   const [imgIdx, setImgIdx] = useState(0);
   const [msgBody, setMsgBody] = useState("");
   const [sending, setSending] = useState(false);
-  const [alreadySentToSeller, setAlreadySentToSeller] = useState(false);
-  const [sentNow, setSentNow] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [viewerUserId, setViewerUserId] = useState<string | null>(null);
   const [viewerEmail, setViewerEmail] = useState<string | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
 
   const id = searchParams.get("id");
   const type = searchParams.get("type") || "listing";
@@ -39,7 +47,7 @@ function ListingDetailContent() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, category, details, city, price")
+        .select("id, title, listing_type, category, details, city, price, user_id")
         .eq("id", Number(id))
         .eq("status", "approved")
         .single();
@@ -65,6 +73,7 @@ function ListingDetailContent() {
 
       return {
         id: data.id,
+        user_id: data.user_id,
         title: data.title,
         listing_type: data.listing_type || details.listing_type || "sell",
         category: data.category || type,
@@ -110,11 +119,6 @@ function ListingDetailContent() {
     return listing.images;
   }, [listing]);
 
-  const getSellerSentKey = (contactEmail?: string) => {
-    const normalized = (contactEmail || "").trim().toLowerCase();
-    return `listing-contact-sent:${normalized}`;
-  };
-
   useEffect(() => {
     let mounted = true;
 
@@ -122,8 +126,8 @@ function ListingDetailContent() {
       if (!mounted) {
         return;
       }
+      setViewerUserId(data?.user?.id || null);
       setViewerEmail(data?.user?.email || null);
-      setAuthChecked(true);
     });
 
     return () => {
@@ -131,41 +135,26 @@ function ListingDetailContent() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!listing?.contact_email || typeof window === "undefined" || !authChecked) {
-      return;
-    }
-
-    // Guests are blocked from duplicate sends in this browser.
-    if (viewerEmail) {
-      setAlreadySentToSeller(false);
-      setSentNow(false);
-      return;
-    }
-
-    const key = getSellerSentKey(listing.contact_email);
-    const hasSent = Boolean(window.localStorage.getItem(key));
-    setAlreadySentToSeller(hasSent);
-  }, [listing?.contact_email, authChecked, viewerEmail]);
+  const sellerHasAccount = Boolean(listing?.user_id);
+  const viewerHasAccount = Boolean(viewerUserId);
+  const isOwnListing = Boolean(viewerUserId && listing?.user_id && viewerUserId === listing.user_id);
+  const canUseInternalMessage = Boolean(viewerHasAccount && sellerHasAccount && !isOwnListing);
+  const canUseMailto = Boolean(listing?.contact_email);
 
   const sendMessage = async () => {
-    if (!msgBody.trim()) {
-      toast.error("Please write a message first.");
+    if (!canUseInternalMessage) {
+      toast.error("Du kan bara chatta när både du och säljaren har konto.");
       return;
     }
 
-    if (alreadySentToSeller && !viewerEmail) {
-      toast.error("You have already sent a message to this seller.");
+    if (!msgBody.trim()) {
+      toast.error("Please write a message first.");
       return;
     }
 
     setSending(true);
 
     try {
-      const { data: authData } = await supabase.auth.getUser();
-      const senderEmail = authData?.user?.email || viewerEmail || null;
-      const isGuestSender = !senderEmail;
-
       const response = await fetch("/api/contact-seller", {
         method: "POST",
         headers: {
@@ -174,7 +163,9 @@ function ListingDetailContent() {
         body: JSON.stringify({
           listingId: listing.id,
           message: msgBody.trim(),
-          senderEmail
+          senderEmail: viewerEmail,
+          senderUserId: viewerUserId,
+          recipientEmail: listing.contact_email
         })
       });
 
@@ -184,19 +175,11 @@ function ListingDetailContent() {
         throw new Error(message);
       }
 
-      toast.success("Your email has been sent.");
-      if (isGuestSender && listing?.contact_email && typeof window !== "undefined") {
-        const key = getSellerSentKey(listing.contact_email);
-        window.localStorage.setItem(key, new Date().toISOString());
-        setAlreadySentToSeller(true);
-        setSentNow(true);
-      } else {
-        setAlreadySentToSeller(false);
-        setSentNow(false);
-      }
+      toast.success("Meddelandet skickades till säljaren.");
       setMsgBody("");
+      setChatOpen(false);
     } catch (error: any) {
-      toast.error(error?.message || "We could not send your email. Please try again.");
+      toast.error(error?.message || "Vi kunde inte skicka meddelandet.");
     } finally {
       setSending(false);
     }
@@ -331,41 +314,67 @@ function ListingDetailContent() {
                 <Mail className="w-4 h-4" /> {listing.contact_email}
               </p>
             )}
-            {alreadySentToSeller && !viewerEmail ? (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            {canUseInternalMessage ? (
+              <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                    <Send className="w-4 h-4 mr-2" />
+                    Chata med säljaren
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Chata med säljaren</DialogTitle>
+                    <DialogDescription>
+                      Skriv ett meddelande till säljaren. Båda måste vara inloggade för att chatten ska fungera.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-3">
+                    <Textarea
+                      placeholder="Skriv ditt meddelande..."
+                      value={msgBody}
+                      onChange={(e) => setMsgBody(e.target.value)}
+                      rows={5}
+                    />
+                    <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                      {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                      Skicka meddelande
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 mt-0.5 text-emerald-600" />
-                  <div>
-                    <p className="font-bold text-emerald-900">
-                      {sentNow ? "Your message was sent successfully." : "You already contacted this seller."}
-                    </p>
-                    <p className="text-sm mt-1 text-emerald-800">
-                      {sentNow
-                        ? "Thanks! The seller has received your message."
-                        : "You can contact this seller again later if needed."}
-                    </p>
+                  <CheckCircle2 className="w-5 h-5 mt-0.5 text-amber-700" />
+                  <div className="text-sm text-amber-900">
+                    {!viewerHasAccount && (
+                      <p>Om du vill chatta med säljaren behöver du skapa konto och logga in.</p>
+                    )}
+                    {viewerHasAccount && !sellerHasAccount && (
+                      <p>Den här säljaren har inget konto. Chat är därför inte tillgänglig.</p>
+                    )}
+                    {isOwnListing && (
+                      <p>Det här är din annons. Du kan inte skicka meddelande till dig själv.</p>
+                    )}
+                    <p className="mt-1">Du kan kontakta via e-post med knappen nedan.</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => toast.error("You have already sent a message to this seller.")}
-                  className="mt-3 text-sm font-semibold text-emerald-900 underline underline-offset-4"
-                >
-                  Send again
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <Textarea
-                  placeholder="Write your message..."
-                  value={msgBody}
-                  onChange={(e) => setMsgBody(e.target.value)}
-                  rows={4}
-                />
-                <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
-                  {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                  Send Message
-                </Button>
+
+                {!viewerHasAccount && (
+                  <Button asChild className="w-full" variant="outline">
+                    <Link href="/auth">Skapa konto för att chatta</Link>
+                  </Button>
+                )}
+
+                {canUseMailto && (
+                  <Button asChild className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                    <a href={`mailto:${listing.contact_email}`}>
+                      <Mail className="w-4 h-4 mr-2" />
+                      Kontakta via e-post
+                    </a>
+                  </Button>
+                )}
               </div>
             )}
           </div>
