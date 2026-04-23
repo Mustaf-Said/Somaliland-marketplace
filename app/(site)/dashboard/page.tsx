@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import moment from "moment";
 import { supabase } from "@/api/supabaseClient";
@@ -92,6 +92,7 @@ export default function Dashboard() {
   const [threadDraft, setThreadDraft] = useState("");
   const [threadSending, setThreadSending] = useState(false);
   const [seenMap, setSeenMap] = useState<Record<string, number>>({});
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: authUser, isLoading: authLoading } = useQuery({
     queryKey: ["dashboard-user"],
@@ -299,6 +300,45 @@ export default function Dashboard() {
       supabase.removeChannel(inboxChannel);
     };
   }, [queryClient, threadTarget, userEmail, userId]);
+
+  // Live chat: Subscribe to thread-specific messages for real-time updates
+  useEffect(() => {
+    if (!threadTarget || !userEmail || !userId) {
+      return;
+    }
+
+    const threadChannelName = `seller-thread-${userId}-${threadTarget.listingId}-${threadTarget.counterpartEmail.toLowerCase()}`;
+
+    const threadChannel = supabase
+      .channel(threadChannelName)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "contact_seller_messages",
+          filter: `listing_id=eq.${threadTarget.listingId}`,
+        },
+        (payload) => {
+          // Real-time update: immediately refetch thread messages to show new message
+          queryClient.invalidateQueries({ queryKey: ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(threadChannel);
+    };
+  }, [threadTarget, userEmail, userId, queryClient]);
+
+  // Auto-scroll to latest message in thread
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 0);
+    }
+  }, [threadMessages]);
 
   const approvedCount = useMemo(() => myAds.filter((item: any) => item.status === "approved").length, [myAds]);
 
@@ -603,6 +643,7 @@ export default function Dashboard() {
                 );
               })
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           <div className="space-y-3 border-t border-[var(--border)] pt-4">

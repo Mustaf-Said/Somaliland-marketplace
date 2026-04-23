@@ -314,69 +314,76 @@ function ListingDetailContent() {
                 <Mail className="w-4 h-4" /> {listing.contact_email}
               </p>
             )}
-            {canUseInternalMessage ? (
-              <Dialog open={chatOpen} onOpenChange={setChatOpen}>
-                <DialogTrigger asChild>
-                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-white">
-                    <Send className="w-4 h-4 mr-2" />
-                    Chata med säljaren
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle>Chata med säljaren</DialogTitle>
-                    <DialogDescription>
-                      Skriv ett meddelande till säljaren. Båda måste vara inloggade för att chatten ska fungera.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-3">
-                    <Textarea
-                      placeholder="Skriv ditt meddelande..."
-                      value={msgBody}
-                      onChange={(e) => setMsgBody(e.target.value)}
-                      rows={5}
-                    />
-                    <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
-                      {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                      Skicka meddelande
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            ) : (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 mt-0.5 text-amber-700" />
-                  <div className="text-sm text-amber-900">
-                    {!viewerHasAccount && (
-                      <p>Om du vill chatta med säljaren behöver du skapa konto och logga in.</p>
-                    )}
-                    {viewerHasAccount && !sellerHasAccount && (
-                      <p>Den här säljaren har inget konto. Chat är därför inte tillgänglig.</p>
-                    )}
-                    {isOwnListing && (
-                      <p>Det här är din annons. Du kan inte skicka meddelande till dig själv.</p>
-                    )}
-                    <p className="mt-1">Du kan kontakta via e-post med knappen nedan.</p>
-                  </div>
-                </div>
+            <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+              <DialogTrigger asChild>
+                <Button className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                  <Send className="w-4 h-4 mr-2" />
+                  Chata med säljaren
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg">
+                {canUseInternalMessage ? (
+                  <>
+                    <DialogHeader>
+                      <DialogTitle>Chata med säljaren</DialogTitle>
+                      <DialogDescription>
+                        Skriv ett meddelande till säljaren. Tråden uppdateras live när båda är online.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3">
+                      <Textarea
+                        placeholder="Skriv ditt meddelande..."
+                        value={msgBody}
+                        onChange={(e) => setMsgBody(e.target.value)}
+                        rows={5}
+                      />
+                      <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                        {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                        Skicka meddelande
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <DialogHeader>
+                      <DialogTitle>Chat ej tillgänglig</DialogTitle>
+                    </DialogHeader>
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 mt-0.5 text-amber-700" />
+                        <div className="text-sm text-amber-900">
+                          {!viewerHasAccount && (
+                            <p>Om du vill chatta med säljaren behöver du skapa konto och logga in.</p>
+                          )}
+                          {viewerHasAccount && !sellerHasAccount && (
+                            <p>Den här säljaren har inget konto. Chat är därför inte tillgänglig.</p>
+                          )}
+                          {isOwnListing && (
+                            <p>Det här är din annons. Du kan inte skicka meddelande till dig själv.</p>
+                          )}
+                          <p className="mt-1">Du kan kontakta via e-post med knappen nedan.</p>
+                        </div>
+                      </div>
 
-                {!viewerHasAccount && (
-                  <Button asChild className="w-full" variant="outline">
-                    <Link href="/auth">Skapa konto för att chatta</Link>
-                  </Button>
-                )}
+                      {!viewerHasAccount && (
+                        <Button asChild className="w-full" variant="outline">
+                          <Link href="/auth">Skapa konto för att chatta</Link>
+                        </Button>
+                      )}
 
-                {canUseMailto && (
-                  <Button asChild className="w-full bg-amber-500 hover:bg-amber-600 text-white">
-                    <a href={`mailto:${listing.contact_email}`}>
-                      <Mail className="w-4 h-4 mr-2" />
-                      Kontakta via e-post
-                    </a>
-                  </Button>
+                      {canUseMailto && (
+                        <Button asChild className="w-full bg-amber-500 hover:bg-amber-600 text-white">
+                          <a href={`mailto:${listing.contact_email}`}>
+                            <Mail className="w-4 h-4 mr-2" />
+                            Kontakta via e-post
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </>
                 )}
-              </div>
-            )}
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
       </div>
