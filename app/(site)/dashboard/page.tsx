@@ -51,6 +51,18 @@ type ThreadTarget = {
   counterpartEmail: string;
 };
 
+type ConversationSummary = {
+  key: string;
+  listingId: number;
+  listingTitle: string;
+  counterpartEmail: string;
+  latestMessageId: number;
+  latestMessagePreview: string | null;
+  latestCreatedAt: string;
+  latestSenderEmail: string | null;
+  unreadCount: number;
+};
+
 const DEFAULT_LISTING_IMAGE_BY_CATEGORY: Record<string, string> = {
   car: "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200",
   house: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=200",
@@ -79,6 +91,7 @@ export default function Dashboard() {
   const [threadTarget, setThreadTarget] = useState<ThreadTarget | null>(null);
   const [threadDraft, setThreadDraft] = useState("");
   const [threadSending, setThreadSending] = useState(false);
+  const [seenMap, setSeenMap] = useState<Record<string, number>>({});
 
   const { data: authUser, isLoading: authLoading } = useQuery({
     queryKey: ["dashboard-user"],
@@ -139,12 +152,87 @@ export default function Dashboard() {
     }
   });
 
-  const incomingMessages = useMemo(
-    () => inboxMessages.filter((item) => item.recipient_email?.toLowerCase() === userEmail?.toLowerCase()),
-    [inboxMessages, userEmail]
+  useEffect(() => {
+    if (!userEmail || typeof window === "undefined") {
+      return;
+    }
+
+    const storageKey = `dashboard-chat-seen:${userEmail.toLowerCase()}`;
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) {
+      setSeenMap({});
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as Record<string, number>;
+      setSeenMap(parsed || {});
+    } catch {
+      setSeenMap({});
+    }
+  }, [userEmail]);
+
+  const conversationSummaries = useMemo(() => {
+    if (!userEmail) {
+      return [] as ConversationSummary[];
+    }
+
+    const currentEmail = userEmail.toLowerCase();
+    const grouped = new Map<string, ConversationSummary>();
+
+    for (const item of inboxMessages) {
+      const sender = item.sender_email?.toLowerCase() || "";
+      const recipient = item.recipient_email?.toLowerCase() || "";
+      const counterpart = sender === currentEmail ? recipient : sender;
+
+      if (!counterpart) {
+        continue;
+      }
+
+      const key = `${item.listing_id}::${counterpart}`;
+      const existing = grouped.get(key);
+      const isUnreadIncoming = recipient === currentEmail && item.id > (seenMap[key] || 0);
+
+      if (!existing) {
+        grouped.set(key, {
+          key,
+          listingId: item.listing_id,
+          listingTitle: item.announcements?.title || `Listing #${item.listing_id}`,
+          counterpartEmail: counterpart,
+          latestMessageId: item.id,
+          latestMessagePreview: item.message_preview,
+          latestCreatedAt: item.created_at,
+          latestSenderEmail: item.sender_email,
+          unreadCount: isUnreadIncoming ? 1 : 0,
+        });
+        continue;
+      }
+
+      const existingTs = new Date(existing.latestCreatedAt).getTime();
+      const currentTs = new Date(item.created_at).getTime();
+      if (currentTs > existingTs || (currentTs === existingTs && item.id > existing.latestMessageId)) {
+        existing.latestMessageId = item.id;
+        existing.latestMessagePreview = item.message_preview;
+        existing.latestCreatedAt = item.created_at;
+        existing.latestSenderEmail = item.sender_email;
+      }
+
+      if (isUnreadIncoming) {
+        existing.unreadCount += 1;
+      }
+    }
+
+    return Array.from(grouped.values()).sort(
+      (a, b) => new Date(b.latestCreatedAt).getTime() - new Date(a.latestCreatedAt).getTime()
+    );
+  }, [inboxMessages, seenMap, userEmail]);
+
+  const unreadConversationsCount = useMemo(
+    () => conversationSummaries.filter((item) => item.unreadCount > 0).length,
+    [conversationSummaries]
   );
 
-  const messagesCount = incomingMessages.length;
+  const totalConversationsCount = conversationSummaries.length;
 
   const { data: threadMessages = [] } = useQuery({
     queryKey: ["seller-thread", userId, threadTarget?.listingId, threadTarget?.counterpartEmail],
@@ -230,27 +318,28 @@ export default function Dashboard() {
     setActiveTab("ads");
   };
 
-  const openThread = (message: InboxMessage) => {
-    if (!message.sender_email || !message.recipient_email) {
-      return;
-    }
-
-    const currentEmail = (userEmail || "").toLowerCase();
-    const counterpartEmail = message.sender_email.toLowerCase() === currentEmail
-      ? message.recipient_email
-      : message.sender_email;
-
-    if (!counterpartEmail) {
-      return;
-    }
-
+  const openThread = (conversation: ConversationSummary) => {
     setThreadTarget({
-      listingId: message.listing_id,
-      listingTitle: message.announcements?.title || `Listing #${message.listing_id}`,
-      counterpartEmail,
+      listingId: conversation.listingId,
+      listingTitle: conversation.listingTitle,
+      counterpartEmail: conversation.counterpartEmail,
     });
     setThreadDraft("");
     setActiveTab("messages");
+
+    if (!userEmail || typeof window === "undefined") {
+      return;
+    }
+
+    const storageKey = `dashboard-chat-seen:${userEmail.toLowerCase()}`;
+    setSeenMap((prev) => {
+      const next = {
+        ...prev,
+        [conversation.key]: Math.max(prev[conversation.key] || 0, conversation.latestMessageId),
+      };
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+      return next;
+    });
   };
 
   const sendThreadReply = async () => {
@@ -327,14 +416,14 @@ export default function Dashboard() {
           <p className="text-sm text-[var(--text-secondary)]">
             Welcome{profile?.full_name ? `, ${profile.full_name}` : authUser?.email ? `, ${authUser.email}` : ""}
           </p>
-          {messagesCount > 0 && activeTab !== "messages" && (
+          {unreadConversationsCount > 0 && activeTab !== "messages" && (
             <button
               type="button"
               onClick={() => setActiveTab("messages")}
               className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
             >
               <Mail className="w-3.5 h-3.5" />
-              Du har {messagesCount} meddelande{messagesCount === 1 ? "" : "n"}. Klicka för att läsa.
+              Du har {unreadConversationsCount} oläst{unreadConversationsCount === 1 ? "" : "a"} konversation{unreadConversationsCount === 1 ? "" : "er"}. Klicka för att läsa.
             </button>
           )}
         </div>
@@ -343,7 +432,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         {[
           { label: "My Ads", value: myAds.length },
-          { label: "Messages", value: messagesCount },
+          { label: "Messages", value: totalConversationsCount },
           { label: "Favorites", value: 0 },
           { label: "Approved", value: approvedCount }
         ].map((stat) => (
@@ -431,31 +520,40 @@ export default function Dashboard() {
             <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
               Inkommande meddelanden visas bara för mottagaren. Om du skickar ett meddelande sparas det också i din trådvy här.
             </div>
-            {inboxMessages.length === 0 ? (
+            {conversationSummaries.length === 0 ? (
               <div className="text-center py-16 text-[var(--text-secondary)]">
                 <MessageCircle className="w-12 h-12 mx-auto opacity-30 mb-3" />
                 <p>No messages yet</p>
               </div>
             ) : (
               <div className="space-y-3">
-                {inboxMessages.map((item) => (
+                {conversationSummaries.map((item) => (
                   <button
-                    key={item.id}
+                    key={item.key}
                     type="button"
                     onClick={() => openThread(item)}
-                    className="w-full text-left bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-4 hover:border-amber-300 hover:shadow-sm transition"
+                    className={`w-full text-left rounded-xl border p-4 transition ${item.unreadCount > 0
+                      ? "border-amber-300 bg-amber-50/70 hover:border-amber-400"
+                      : "border-[var(--border)] bg-[var(--bg-card)] hover:border-amber-300 hover:shadow-sm"}`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <p className="font-bold text-sm truncate">{item.announcements?.title || `Listing #${item.listing_id}`}</p>
-                      <span className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.created_at} /></span>
+                      <p className="font-bold text-sm truncate">{item.listingTitle}</p>
+                      <span className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.latestCreatedAt} /></span>
                     </div>
-                    <p className="text-xs text-[var(--text-secondary)] mt-1">
-                      Från: {item.sender_email || "Registered user"}
-                    </p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">Kontakt: {item.counterpartEmail}</p>
                     <p className="text-sm mt-2 text-[var(--text-primary)] whitespace-pre-wrap">
-                      {item.message_preview || "(No message content)"}
+                      {item.latestMessagePreview || "(No message content)"}
                     </p>
-                    <p className="text-xs font-semibold text-amber-700 mt-2">Klicka för att läsa och svara</p>
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <p className="text-xs font-semibold text-amber-700">Klicka för att läsa och svara</p>
+                      {item.unreadCount > 0 ? (
+                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                          {item.unreadCount} oläst
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-emerald-700">Läst</span>
+                      )}
+                    </div>
                   </button>
                 ))}
               </div>
