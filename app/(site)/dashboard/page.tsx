@@ -94,7 +94,6 @@ export default function Dashboard() {
   const [counterpartOnline, setCounterpartOnline] = useState(false);
   const [threadConnectionStatus, setThreadConnectionStatus] = useState<"connecting" | "connected" | "error">("connecting");
   const [seenMap, setSeenMap] = useState<Record<string, number>>({});
-  const [conversationPresenceMap, setConversationPresenceMap] = useState<Record<string, boolean>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: authUser, isLoading: authLoading } = useQuery({
@@ -237,76 +236,6 @@ export default function Dashboard() {
   );
 
   const totalConversationsCount = conversationSummaries.length;
-
-  useEffect(() => {
-    if (!userEmail || !userId || conversationSummaries.length === 0) {
-      setConversationPresenceMap({});
-      return;
-    }
-
-    const channels = conversationSummaries.map((conversation) => {
-      const currentEmail = userEmail.toLowerCase();
-      const counterpartEmail = conversation.counterpartEmail.toLowerCase();
-      const participantsKey = [currentEmail, counterpartEmail].sort().join("::");
-      const presenceRoom = `seller-presence-${conversation.listingId}-${participantsKey}`;
-
-      const channel = supabase.channel(presenceRoom, {
-        config: {
-          presence: {
-            key: userId,
-          },
-        },
-      });
-
-      const syncPresence = () => {
-        const state = channel.presenceState() as Record<string, Array<Record<string, unknown>>>;
-        let isCounterpartOnline = false;
-
-        for (const metas of Object.values(state)) {
-          for (const meta of metas || []) {
-            const metaEmail = typeof meta.userEmail === "string" ? meta.userEmail.toLowerCase() : "";
-            if (metaEmail === counterpartEmail) {
-              isCounterpartOnline = true;
-              break;
-            }
-          }
-          if (isCounterpartOnline) {
-            break;
-          }
-        }
-
-        setConversationPresenceMap((prev) => ({
-          ...prev,
-          [conversation.key]: isCounterpartOnline,
-        }));
-      };
-
-      channel
-        .on("presence", { event: "sync" }, syncPresence)
-        .on("presence", { event: "join" }, syncPresence)
-        .on("presence", { event: "leave" }, syncPresence)
-        .subscribe(async (status) => {
-          if (status === "SUBSCRIBED") {
-            await channel.track({
-              userId,
-              userEmail: currentEmail,
-              listingId: conversation.listingId,
-              onlineAt: new Date().toISOString(),
-            });
-            syncPresence();
-          }
-        });
-
-      return channel;
-    });
-
-    return () => {
-      channels.forEach((channel) => {
-        channel.untrack();
-        supabase.removeChannel(channel);
-      });
-    };
-  }, [conversationSummaries, userEmail, userId]);
 
   const { data: threadMessages = [] } = useQuery({
     queryKey: ["seller-thread", userId, threadTarget?.listingId, threadTarget?.counterpartEmail],
@@ -565,7 +494,7 @@ export default function Dashboard() {
       });
 
     return () => {
-      presenceChannel.untrack();
+      void presenceChannel.untrack?.();
       supabase.removeChannel(presenceChannel);
     };
   }, [threadTarget, userEmail, userId]);
@@ -598,6 +527,8 @@ export default function Dashboard() {
   };
 
   const openThread = (conversation: ConversationSummary) => {
+    const nextSeenMessageId = Math.max(seenMap[conversation.key] || 0, conversation.latestMessageId);
+
     setThreadTarget({
       listingId: conversation.listingId,
       listingTitle: conversation.listingTitle,
@@ -616,9 +547,15 @@ export default function Dashboard() {
     setSeenMap((prev) => {
       const next = {
         ...prev,
-        [conversation.key]: Math.max(prev[conversation.key] || 0, conversation.latestMessageId),
+        [conversation.key]: Math.max(prev[conversation.key] || 0, nextSeenMessageId),
       };
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
+
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage failures and keep the UI usable.
+      }
+
       return next;
     });
   };
@@ -841,9 +778,6 @@ export default function Dashboard() {
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-3">
                       <p className="text-xs text-[var(--text-secondary)] truncate">Kontakt: {item.counterpartEmail}</p>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${conversationPresenceMap[item.key] ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                        {conversationPresenceMap[item.key] ? "Online" : "Offline"}
-                      </span>
                     </div>
                     <p className="text-sm mt-2 text-[var(--text-primary)] whitespace-pre-wrap">
                       {item.latestMessagePreview || "(No message content)"}

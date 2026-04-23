@@ -211,7 +211,7 @@ function ListingDetailContent() {
       });
 
     return () => {
-      presenceChannel.untrack();
+      void presenceChannel.untrack?.();
       supabase.removeChannel(presenceChannel);
     };
   }, [listing?.contact_email, listing?.id, viewerEmail, viewerUserId]);
