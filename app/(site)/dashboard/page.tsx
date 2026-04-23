@@ -91,6 +91,8 @@ export default function Dashboard() {
   const [threadTarget, setThreadTarget] = useState<ThreadTarget | null>(null);
   const [threadDraft, setThreadDraft] = useState("");
   const [threadSending, setThreadSending] = useState(false);
+  const [counterpartOnline, setCounterpartOnline] = useState(false);
+  const [threadConnectionStatus, setThreadConnectionStatus] = useState<"connecting" | "connected" | "error">("connecting");
   const [seenMap, setSeenMap] = useState<Record<string, number>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -331,6 +333,78 @@ export default function Dashboard() {
     };
   }, [threadTarget, userEmail, userId, queryClient]);
 
+  useEffect(() => {
+    if (!threadTarget || !userEmail || !userId) {
+      setCounterpartOnline(false);
+      setThreadConnectionStatus("connecting");
+      return;
+    }
+
+    const currentEmail = userEmail.toLowerCase();
+    const counterpartEmail = threadTarget.counterpartEmail.toLowerCase();
+    const participantsKey = [currentEmail, counterpartEmail].sort().join("::");
+    const presenceRoom = `seller-presence-${threadTarget.listingId}-${participantsKey}`;
+
+    const presenceChannel = supabase.channel(presenceRoom, {
+      config: {
+        presence: {
+          key: userId,
+        },
+      },
+    });
+
+    const syncPresence = () => {
+      const state = presenceChannel.presenceState() as Record<string, Array<Record<string, unknown>>>;
+      let isCounterpartOnline = false;
+
+      for (const metas of Object.values(state)) {
+        for (const meta of metas || []) {
+          const metaEmail = typeof meta.userEmail === "string" ? meta.userEmail.toLowerCase() : "";
+          if (metaEmail === counterpartEmail) {
+            isCounterpartOnline = true;
+            break;
+          }
+        }
+        if (isCounterpartOnline) {
+          break;
+        }
+      }
+
+      setCounterpartOnline(isCounterpartOnline);
+    };
+
+    presenceChannel
+      .on("presence", { event: "sync" }, syncPresence)
+      .on("presence", { event: "join" }, syncPresence)
+      .on("presence", { event: "leave" }, syncPresence)
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          setThreadConnectionStatus("connected");
+          await presenceChannel.track({
+            userId,
+            userEmail: currentEmail,
+            threadListingId: threadTarget.listingId,
+            onlineAt: new Date().toISOString(),
+          });
+          syncPresence();
+          return;
+        }
+
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setThreadConnectionStatus("error");
+          setCounterpartOnline(false);
+          return;
+        }
+
+        setThreadConnectionStatus("connecting");
+      });
+
+    return () => {
+      presenceChannel.untrack();
+      supabase.removeChannel(presenceChannel);
+    };
+  }, [threadTarget, userEmail, userId]);
+
   // Auto-scroll to latest message in thread
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -365,6 +439,8 @@ export default function Dashboard() {
       counterpartEmail: conversation.counterpartEmail,
     });
     setThreadDraft("");
+    setCounterpartOnline(false);
+    setThreadConnectionStatus("connecting");
     setActiveTab("messages");
 
     if (!userEmail || typeof window === "undefined") {
@@ -620,6 +696,22 @@ export default function Dashboard() {
             <DialogDescription>
               Läs meddelandet och svara direkt. Tråden uppdateras automatiskt när båda är online.
             </DialogDescription>
+            <div className="mt-1 flex items-center gap-2 text-xs">
+              <span
+                className={`h-2 w-2 rounded-full ${counterpartOnline ? "bg-emerald-500" : "bg-slate-400"}`}
+                aria-hidden="true"
+              />
+              <span className="text-[var(--text-secondary)]">
+                {counterpartOnline ? "Motpart är online" : "Motpart är offline"}
+              </span>
+              <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
+                {threadConnectionStatus === "connected"
+                  ? "Realtime ansluten"
+                  : threadConnectionStatus === "error"
+                    ? "Realtime frånkopplad"
+                    : "Realtime ansluter"}
+              </span>
+            </div>
           </DialogHeader>
 
           <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
