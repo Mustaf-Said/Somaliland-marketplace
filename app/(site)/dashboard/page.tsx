@@ -428,6 +428,9 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="messages">
+            <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+              Inkommande meddelanden visas bara för mottagaren. Om du skickar ett meddelande sparas det också i din trådvy här.
+            </div>
             {inboxMessages.length === 0 ? (
               <div className="text-center py-16 text-[var(--text-secondary)]">
                 <MessageCircle className="w-12 h-12 mx-auto opacity-30 mb-3" />
