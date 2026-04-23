@@ -94,6 +94,7 @@ export default function Dashboard() {
   const [counterpartOnline, setCounterpartOnline] = useState(false);
   const [threadConnectionStatus, setThreadConnectionStatus] = useState<"connecting" | "connected" | "error">("connecting");
   const [seenMap, setSeenMap] = useState<Record<string, number>>({});
+  const [conversationPresenceMap, setConversationPresenceMap] = useState<Record<string, boolean>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: authUser, isLoading: authLoading } = useQuery({
@@ -237,6 +238,76 @@ export default function Dashboard() {
 
   const totalConversationsCount = conversationSummaries.length;
 
+  useEffect(() => {
+    if (!userEmail || !userId || conversationSummaries.length === 0) {
+      setConversationPresenceMap({});
+      return;
+    }
+
+    const channels = conversationSummaries.map((conversation) => {
+      const currentEmail = userEmail.toLowerCase();
+      const counterpartEmail = conversation.counterpartEmail.toLowerCase();
+      const participantsKey = [currentEmail, counterpartEmail].sort().join("::");
+      const presenceRoom = `seller-presence-${conversation.listingId}-${participantsKey}`;
+
+      const channel = supabase.channel(presenceRoom, {
+        config: {
+          presence: {
+            key: userId,
+          },
+        },
+      });
+
+      const syncPresence = () => {
+        const state = channel.presenceState() as Record<string, Array<Record<string, unknown>>>;
+        let isCounterpartOnline = false;
+
+        for (const metas of Object.values(state)) {
+          for (const meta of metas || []) {
+            const metaEmail = typeof meta.userEmail === "string" ? meta.userEmail.toLowerCase() : "";
+            if (metaEmail === counterpartEmail) {
+              isCounterpartOnline = true;
+              break;
+            }
+          }
+          if (isCounterpartOnline) {
+            break;
+          }
+        }
+
+        setConversationPresenceMap((prev) => ({
+          ...prev,
+          [conversation.key]: isCounterpartOnline,
+        }));
+      };
+
+      channel
+        .on("presence", { event: "sync" }, syncPresence)
+        .on("presence", { event: "join" }, syncPresence)
+        .on("presence", { event: "leave" }, syncPresence)
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            await channel.track({
+              userId,
+              userEmail: currentEmail,
+              listingId: conversation.listingId,
+              onlineAt: new Date().toISOString(),
+            });
+            syncPresence();
+          }
+        });
+
+      return channel;
+    });
+
+    return () => {
+      channels.forEach((channel) => {
+        channel.untrack();
+        supabase.removeChannel(channel);
+      });
+    };
+  }, [conversationSummaries, userEmail, userId]);
+
   const { data: threadMessages = [] } = useQuery({
     queryKey: ["seller-thread", userId, threadTarget?.listingId, threadTarget?.counterpartEmail],
     enabled: !!userId && !!userEmail && !!threadTarget,
@@ -264,6 +335,73 @@ export default function Dashboard() {
       return;
     }
 
+    const currentEmail = userEmail.toLowerCase();
+    const inboxQueryKey = ["seller-inbox", userId, userEmail] as const;
+    const threadQueryKey = threadTarget
+      ? (["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] as const)
+      : null;
+
+    const upsertInboxMessage = (nextMessage: {
+      id?: number;
+      created_at?: string;
+      sender_email?: string | null;
+      recipient_email?: string | null;
+      message_preview?: string | null;
+      listing_id?: number;
+    }) => {
+      if (!nextMessage?.id || !nextMessage.listing_id) {
+        return;
+      }
+
+      const sender = nextMessage.sender_email?.toLowerCase() || "";
+      const recipient = nextMessage.recipient_email?.toLowerCase() || "";
+
+      if (sender !== currentEmail && recipient !== currentEmail) {
+        return;
+      }
+
+      queryClient.setQueryData(inboxQueryKey, (current: InboxMessage[] | undefined) => {
+        const existing = current || [];
+        if (existing.some((item) => item.id === nextMessage.id)) {
+          return existing;
+        }
+
+        return [
+          {
+            id: nextMessage.id,
+            created_at: nextMessage.created_at || new Date().toISOString(),
+            sender_email: nextMessage.sender_email || null,
+            recipient_email: nextMessage.recipient_email || null,
+            message_preview: nextMessage.message_preview || null,
+            listing_id: nextMessage.listing_id,
+            announcements: null,
+          },
+          ...existing,
+        ];
+      });
+
+      if (threadQueryKey && nextMessage.listing_id === threadTarget?.listingId) {
+        queryClient.setQueryData(threadQueryKey, (current: any[] | undefined) => {
+          const existing = current || [];
+          if (existing.some((item) => item.id === nextMessage.id)) {
+            return existing;
+          }
+
+          return [
+            ...existing,
+            {
+              id: nextMessage.id,
+              created_at: nextMessage.created_at || new Date().toISOString(),
+              sender_email: nextMessage.sender_email || null,
+              recipient_email: nextMessage.recipient_email || null,
+              message_preview: nextMessage.message_preview || null,
+              listing_id: nextMessage.listing_id,
+            },
+          ];
+        });
+      }
+    };
+
     const inboxChannel = supabase
       .channel(`seller-inbox-${userId}`)
       .on(
@@ -274,11 +412,8 @@ export default function Dashboard() {
           table: "contact_seller_messages",
           filter: `recipient_email=eq.${userEmail}`,
         },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["seller-inbox", userId, userEmail] });
-          if (threadTarget) {
-            queryClient.invalidateQueries({ queryKey: ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] });
-          }
+        (payload) => {
+          upsertInboxMessage(payload.new as any);
         }
       )
       .on(
@@ -289,11 +424,8 @@ export default function Dashboard() {
           table: "contact_seller_messages",
           filter: `sender_email=eq.${userEmail}`,
         },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["seller-inbox", userId, userEmail] });
-          if (threadTarget) {
-            queryClient.invalidateQueries({ queryKey: ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] });
-          }
+        (payload) => {
+          upsertInboxMessage(payload.new as any);
         }
       )
       .subscribe();
@@ -322,8 +454,41 @@ export default function Dashboard() {
           filter: `listing_id=eq.${threadTarget.listingId}`,
         },
         (payload) => {
-          // Real-time update: immediately refetch thread messages to show new message
-          queryClient.invalidateQueries({ queryKey: ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] });
+          const nextMessage = payload.new as {
+            id?: number;
+            created_at?: string;
+            sender_email?: string | null;
+            recipient_email?: string | null;
+            message_preview?: string | null;
+            listing_id?: number;
+          };
+
+          if (!nextMessage?.id || nextMessage.listing_id !== threadTarget.listingId) {
+            return;
+          }
+
+          const threadQueryKey = ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] as const;
+
+          queryClient.setQueryData(threadQueryKey, (current: any[] | undefined) => {
+            const existing = current || [];
+            if (existing.some((item) => item.id === nextMessage.id)) {
+              return existing;
+            }
+
+            return [
+              ...existing,
+              {
+                id: nextMessage.id,
+                created_at: nextMessage.created_at || new Date().toISOString(),
+                sender_email: nextMessage.sender_email || null,
+                recipient_email: nextMessage.recipient_email || null,
+                message_preview: nextMessage.message_preview || null,
+                listing_id: nextMessage.listing_id,
+              },
+            ];
+          });
+
+          queryClient.invalidateQueries({ queryKey: threadQueryKey });
         }
       )
       .subscribe();
@@ -468,6 +633,24 @@ export default function Dashboard() {
       return;
     }
 
+    const tempId = -Date.now();
+    const threadQueryKey = ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] as const;
+
+    queryClient.setQueryData(threadQueryKey, (current: any[] | undefined) => {
+      const existing = current || [];
+      return [
+        ...existing,
+        {
+          id: tempId,
+          created_at: new Date().toISOString(),
+          sender_email: userEmail,
+          recipient_email: threadTarget.counterpartEmail,
+          message_preview: threadDraft.trim(),
+          listing_id: threadTarget.listingId,
+        },
+      ];
+    });
+
     setThreadSending(true);
     try {
       const response = await fetch("/api/contact-seller", {
@@ -492,7 +675,7 @@ export default function Dashboard() {
       setThreadDraft("");
       toast.success("Svar skickat.");
       queryClient.invalidateQueries({ queryKey: ["seller-inbox", userId, userEmail] });
-      queryClient.invalidateQueries({ queryKey: ["seller-thread", userId, threadTarget.listingId, threadTarget.counterpartEmail] });
+      queryClient.invalidateQueries({ queryKey: threadQueryKey });
     } catch (error: any) {
       toast.error(error?.message || "Kunde inte skicka svaret.");
     } finally {
@@ -656,7 +839,12 @@ export default function Dashboard() {
                       <p className="font-bold text-sm truncate">{item.listingTitle}</p>
                       <span className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.latestCreatedAt} /></span>
                     </div>
-                    <p className="text-xs text-[var(--text-secondary)] mt-1">Kontakt: {item.counterpartEmail}</p>
+                    <div className="mt-1 flex items-center justify-between gap-3">
+                      <p className="text-xs text-[var(--text-secondary)] truncate">Kontakt: {item.counterpartEmail}</p>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${conversationPresenceMap[item.key] ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                        {conversationPresenceMap[item.key] ? "Online" : "Offline"}
+                      </span>
+                    </div>
                     <p className="text-sm mt-2 text-[var(--text-primary)] whitespace-pre-wrap">
                       {item.latestMessagePreview || "(No message content)"}
                     </p>

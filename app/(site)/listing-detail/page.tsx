@@ -26,7 +26,8 @@ import {
   Phone,
   Send,
   CheckCircle2,
-  User
+  User,
+  Circle
 } from "lucide-react";
 
 function ListingDetailContent() {
@@ -37,6 +38,8 @@ function ListingDetailContent() {
   const [chatOpen, setChatOpen] = useState(false);
   const [viewerUserId, setViewerUserId] = useState<string | null>(null);
   const [viewerEmail, setViewerEmail] = useState<string | null>(null);
+  const [sellerOnline, setSellerOnline] = useState(false);
+  const [presenceStatus, setPresenceStatus] = useState<"connecting" | "connected" | "error">("connecting");
 
   const id = searchParams.get("id");
   const type = searchParams.get("type") || "listing";
@@ -140,6 +143,78 @@ function ListingDetailContent() {
   const isOwnListing = Boolean(viewerUserId && listing?.user_id && viewerUserId === listing.user_id);
   const canUseInternalMessage = Boolean(viewerHasAccount && sellerHasAccount && !isOwnListing);
   const canUseMailto = Boolean(listing?.contact_email);
+
+  useEffect(() => {
+    if (!listing?.contact_email || !viewerEmail || !viewerUserId || !listing?.id) {
+      setSellerOnline(false);
+      setPresenceStatus("connecting");
+      return;
+    }
+
+    const currentEmail = viewerEmail.toLowerCase();
+    const sellerEmail = listing.contact_email.toLowerCase();
+    const participantsKey = [currentEmail, sellerEmail].sort().join("::");
+    const presenceRoom = `seller-presence-${listing.id}-${participantsKey}`;
+
+    const presenceChannel = supabase.channel(presenceRoom, {
+      config: {
+        presence: {
+          key: viewerUserId,
+        },
+      },
+    });
+
+    const syncPresence = () => {
+      const state = presenceChannel.presenceState() as Record<string, Array<Record<string, unknown>>>;
+      let isSellerOnline = false;
+
+      for (const metas of Object.values(state)) {
+        for (const meta of metas || []) {
+          const metaEmail = typeof meta.userEmail === "string" ? meta.userEmail.toLowerCase() : "";
+          if (metaEmail === sellerEmail) {
+            isSellerOnline = true;
+            break;
+          }
+        }
+        if (isSellerOnline) {
+          break;
+        }
+      }
+
+      setSellerOnline(isSellerOnline);
+    };
+
+    presenceChannel
+      .on("presence", { event: "sync" }, syncPresence)
+      .on("presence", { event: "join" }, syncPresence)
+      .on("presence", { event: "leave" }, syncPresence)
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          setPresenceStatus("connected");
+          await presenceChannel.track({
+            userId: viewerUserId,
+            userEmail: currentEmail,
+            listingId: listing.id,
+            onlineAt: new Date().toISOString(),
+          });
+          syncPresence();
+          return;
+        }
+
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setPresenceStatus("error");
+          setSellerOnline(false);
+          return;
+        }
+
+        setPresenceStatus("connecting");
+      });
+
+    return () => {
+      presenceChannel.untrack();
+      supabase.removeChannel(presenceChannel);
+    };
+  }, [listing?.contact_email, listing?.id, viewerEmail, viewerUserId]);
 
   const sendMessage = async () => {
     if (!canUseInternalMessage) {
@@ -299,6 +374,19 @@ function ListingDetailContent() {
         <div className="space-y-6">
           <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-6">
             <h3 className="font-bold text-lg mb-4">Contact Seller</h3>
+            <div className="mb-4 flex items-center gap-2 text-sm">
+              <span className={`inline-flex h-2.5 w-2.5 rounded-full ${sellerOnline ? "bg-emerald-500" : "bg-slate-400"}`} />
+              <span className="text-[var(--text-secondary)]">
+                {sellerOnline ? "Säljaren är online" : "Säljaren är offline"}
+              </span>
+              <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
+                {presenceStatus === "connected"
+                  ? "Live"
+                  : presenceStatus === "error"
+                    ? "Offline status"
+                    : "Kopplar upp"}
+              </span>
+            </div>
             {listing.contact_name && (
               <p className="flex items-center gap-2 text-sm mb-3 text-[var(--text-secondary)]">
                 <User className="w-4 h-4" /> {listing.contact_name}
