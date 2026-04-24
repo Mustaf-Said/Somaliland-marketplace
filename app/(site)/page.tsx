@@ -1,6 +1,6 @@
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import Link from "next/link";
-import ListingCard from "@/components/marketplace/ListingCard";
+import FavoritableListingCard from "@/components/marketplace/FavoritableListingCard";
 import { ArrowRight } from "lucide-react";
 import WeatherWidget from "@/components/home/WeatherWidget";
 
@@ -134,7 +134,7 @@ export default async function Home() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {withPlaceholders(section.listings).map((item, index) =>
                     item.id > 0 ? (
-                      <ListingCard key={item.id} listing={item} type={section.type} index={index} />
+                      <FavoritableListingCard key={item.id} listing={item} type={section.type} index={index} />
                     ) : (
                       <div
                         key={`${section.type}-placeholder-${index}`}
