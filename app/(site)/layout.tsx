@@ -20,8 +20,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
 import { PresenceProvider } from "@/lib/PresenceContext";
+import { LanguageProvider, useLanguage, type Lang } from "@/lib/LanguageContext";
 
-export default function SiteLayout({ children }: { children: ReactNode }) {
+// ─── Inner layout (needs access to language context) ────────────────────────
+
+function SiteLayoutInner({ children }: { children: ReactNode }) {
+  const { lang, setLang, t } = useLanguage();
+
+  const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -34,7 +40,12 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   const pathSegment = pathname === "/" ? "Home" : pathname.replace(/^\//, "").split("/")[0];
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
+
     const loadProfile = async (currentUser: any) => {
       if (!currentUser) {
         setProfile(null);
@@ -54,13 +65,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
           .single();
 
         if (error || !data) {
-          // Profile doesn't exist - user is not registered
           console.warn("⚠️ User authenticated but profile not found:", currentUser.email);
-          setProfileError("This user is not a member. Please create an account to log in.");
-
-          // Sign out the user automatically
+          setProfileError(t.profile.notMember);
           await supabase.auth.signOut();
-
           if (isMounted) {
             setUser(null);
             setProfile(null);
@@ -75,7 +82,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         }
       } catch (err) {
         console.error("Profile load error:", err);
-        setProfileError("Error loading profile. Please try again.");
+        setProfileError(t.profile.loadError);
         await supabase.auth.signOut();
         if (isMounted) {
           setUser(null);
@@ -104,6 +111,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     loadUser();
     const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener("scroll", handleScroll);
+
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null);
       loadProfile(session?.user || null);
@@ -121,26 +129,28 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   }, [darkMode]);
 
   const navItems = [
-    { label: "Home", page: "Home", icon: Home },
-    { label: "Weather", page: "Weather", icon: CloudSun },
-    { label: "Post Ad", page: "PostAd", icon: PlusCircle },
+    { label: t.nav.home, page: "Home", icon: Home },
+    { label: t.nav.weather, page: "Weather", icon: CloudSun },
+    { label: t.nav.postAd, page: "PostAd", icon: PlusCircle },
     {
-      label: "Marketplace", icon: ShoppingBag, children: [
-        { label: "Cars", page: "MarketplaceCars" },
-        { label: "Houses", page: "MarketplaceHouses" },
-        { label: "Land", page: "MarketplaceLand" },
-        { label: "Other", page: "MarketplaceOther" },
+      label: t.nav.marketplace, icon: ShoppingBag, children: [
+        { label: t.nav.marketplaceCars, page: "MarketplaceCars" },
+        { label: t.nav.marketplaceHouses, page: "MarketplaceHouses" },
+        { label: t.nav.marketplaceLand, page: "MarketplaceLand" },
+        { label: t.nav.marketplaceOther, page: "MarketplaceOther" },
       ],
     },
     {
-      label: "Jobs", icon: Briefcase, children: [
-        { label: "Find Job", page: "Jobs/FindJob" },
-        { label: "Find Employee", page: "Jobs/FindEmployee" },
+      label: t.nav.jobs, icon: Briefcase, children: [
+        { label: t.nav.findJob, page: "Jobs/FindJob" },
+        { label: t.nav.findEmployee, page: "Jobs/FindEmployee" },
       ],
     },
   ];
 
   const isActive = (page: string) => page.toLowerCase() === pathSegment.toLowerCase();
+
+  const otherLang: Lang = lang === "so" ? "en" : "so";
 
   return (
     <PresenceProvider userId={user?.id || null}>
@@ -188,25 +198,50 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             </div>
           )}
 
+          {/* ── Top bar ── */}
           <div className="bg-[var(--navy)] text-white/80 text-xs py-2 px-4">
             <div className="max-w-7xl mx-auto flex justify-between items-center">
-              <span>{new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</span>
+              <span suppressHydrationWarning>
+                {mounted
+                  ? new Date().toLocaleDateString("en-US", {
+                      weekday: "long", year: "numeric", month: "long", day: "numeric",
+                    })
+                  : ""}
+              </span>
               <div className="flex items-center gap-4">
-                <button onClick={() => setDarkMode(!darkMode)} className="hover:text-[var(--accent)] transition-colors">
+                {/* Language toggle */}
+                <button
+                  onClick={() => setLang(otherLang)}
+                  className="flex items-center gap-1 hover:text-[var(--accent)] transition-colors font-semibold tracking-wide uppercase text-[11px]"
+                  title={otherLang === "en" ? "Switch to English" : "U beddel Soomaali"}
+                >
+                  {otherLang.toUpperCase()}
+                </button>
+
+                {/* Dark mode toggle */}
+                <button
+                  onClick={() => setDarkMode(!darkMode)}
+                  className="hover:text-[var(--accent)] transition-colors"
+                >
                   {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                 </button>
-                <span>Welcome, {profile?.full_name || user?.email || "Guest"} {profile?.role && `(${profile.role})`}</span>
+
+                <span>
+                  {t.topBar.welcome},{" "}
+                  {profile?.full_name || user?.email || t.topBar.guest}
+                  {profile?.role && ` (${profile.role})`}
+                </span>
               </div>
             </div>
           </div>
 
+          {/* ── Header ── */}
           <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-[var(--bg-primary)]/95 backdrop-blur-xl shadow-lg" : "bg-[var(--bg-primary)] shadow-sm"}`}>
             <div className="max-w-7xl mx-auto px-4">
-              <div className="flex items-center justify-between h-12 md:h-14 lg:h-16 ">
+              <div className="flex items-center justify-between h-12 md:h-14 lg:h-16">
                 <Link href={createPageUrl("Home")} className="flex items-center h-full">
-
                   <Image
-                    src={"/logo.png"}
+                    src="/logo.png"
                     width={200}
                     height={80}
                     className="h-10 sm:h-12 md:h-16 lg:h-20 w-auto object-contain"
@@ -237,18 +272,18 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     ) : (
                       <Link
                         key={item.page}
-                        href={createPageUrl(item.page)}
-                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${isActive(item.page)
-                          ? "text-amber-600 bg-amber-50 dark:bg-amber-500/10"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                          }`}
+                        href={createPageUrl(item.page!)}
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                          isActive(item.page!)
+                            ? "text-amber-600 bg-amber-50 dark:bg-amber-500/10"
+                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                        }`}
                       >
                         <item.icon className="w-4 h-4" />
                         {item.label}
                       </Link>
                     )
                   )}
-                  {/*  <div id="weglot_here"></div> */}
                 </nav>
 
                 <div className="flex items-center gap-2">
@@ -257,13 +292,14 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        title="Admin Panel"
+                        title={t.user.adminPanel}
                         className="text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10"
                       >
                         <Shield className="w-4.5 h-4.5" />
                       </Button>
                     </Link>
                   )}
+
                   {user ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -279,13 +315,15 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
                           <Link href={createPageUrl("Dashboard")} className="cursor-pointer">
-                            <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
+                            <LayoutDashboard className="w-4 h-4 mr-2" />
+                            {t.user.dashboard}
                           </Link>
                         </DropdownMenuItem>
                         {profile?.role?.toLowerCase().trim() === "admin" && (
                           <DropdownMenuItem asChild>
                             <Link href={createPageUrl("AdminPanel")} className="cursor-pointer">
-                              <Shield className="w-4 h-4 mr-2" /> Admin Panel
+                              <Shield className="w-4 h-4 mr-2" />
+                              {t.user.adminPanel}
                             </Link>
                           </DropdownMenuItem>
                         )}
@@ -294,7 +332,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                           onClick={() => supabase.auth.signOut()}
                           className="text-red-600 cursor-pointer"
                         >
-                          <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                          <LogOut className="w-4 h-4 mr-2" />
+                          {t.user.signOut}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -302,10 +341,9 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      title="Sign In"
+                      title={t.user.signIn}
                       className="text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10"
                       onClick={() => {
-                        // Open Supabase auth
                         window.location.href = "/auth";
                       }}
                     >
@@ -313,20 +351,28 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     </Button>
                   )}
 
-                  <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(!mobileOpen)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="lg:hidden"
+                    onClick={() => setMobileOpen(!mobileOpen)}
+                  >
                     {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                   </Button>
                 </div>
               </div>
             </div>
 
+            {/* ── Mobile menu ── */}
             {mobileOpen && (
               <div className="lg:hidden border-t border-[var(--border)] bg-[var(--bg-primary)] animate-in slide-in-from-top-2">
                 <div className="px-4 py-4 space-y-1">
                   {navItems.map((item) =>
                     item.children ? (
                       <div key={item.label}>
-                        <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{item.label}</p>
+                        <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                          {item.label}
+                        </p>
                         {item.children.map((child) => (
                           <Link
                             key={child.page}
@@ -341,17 +387,19 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     ) : (
                       <Link
                         key={item.page}
-                        href={createPageUrl(item.page)}
+                        href={createPageUrl(item.page!)}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-2 px-3 py-2.5 text-sm rounded-lg transition-colors ${isActive(item.page) ? "bg-amber-50 text-amber-600" : "hover:bg-[var(--bg-secondary)]"
-                          }`}
+                        className={`flex items-center gap-2 px-3 py-2.5 text-sm rounded-lg transition-colors ${
+                          isActive(item.page!)
+                            ? "bg-amber-50 text-amber-600"
+                            : "hover:bg-[var(--bg-secondary)]"
+                        }`}
                       >
                         <item.icon className="w-4 h-4" />
                         {item.label}
                       </Link>
                     )
                   )}
-                  {/*  <div id="weglot_here"></div> */}
                 </div>
               </div>
             )}
@@ -361,6 +409,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
 
+          {/* ── Footer ── */}
           <footer className="bg-[var(--navy)] text-white/70 mt-6">
             <div className="max-w-7xl mx-auto px-4 py-12">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -370,31 +419,41 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                       <Newspaper className="w-4 h-4 text-white" />
                     </div>
                     <span className="text-white text-lg font-black">
-                      <Link
-                        href={"/"}
-                        className="hover:text-amber-400 transition-colors">
+                      <Link href="/" className="hover:text-amber-400 transition-colors">
                         Sahal
                       </Link>
-
                     </span>
                   </div>
-                  <p className="text-sm leading-relaxed">Your all-in-one marketplace for approved listings — buy, sell, or rent cars, properties, land, and everything from everyday items to big investments.</p>
+                  <p className="text-sm leading-relaxed">{t.footer.description}</p>
                 </div>
+
                 <div>
-                  <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Marketplace</h4>
+                  <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">
+                    {t.footer.marketplace}
+                  </h4>
                   <div className="space-y-2">
-                    <Link href={createPageUrl("MarketplaceCars")} className="block text-sm hover:text-amber-400 transition-colors">Cars</Link>
-                    <Link href={createPageUrl("MarketplaceHouses")} className="block text-sm hover:text-amber-400 transition-colors">Houses</Link>
-                    <Link href={createPageUrl("MarketplaceLand")} className="block text-sm hover:text-amber-400 transition-colors">Land</Link>
-                    <Link href={createPageUrl("MarketplaceOther")} className="block text-sm hover:text-amber-400 transition-colors">Other</Link>
+                    <Link href={createPageUrl("MarketplaceCars")} className="block text-sm hover:text-amber-400 transition-colors">
+                      {t.nav.marketplaceCars}
+                    </Link>
+                    <Link href={createPageUrl("MarketplaceHouses")} className="block text-sm hover:text-amber-400 transition-colors">
+                      {t.nav.marketplaceHouses}
+                    </Link>
+                    <Link href={createPageUrl("MarketplaceLand")} className="block text-sm hover:text-amber-400 transition-colors">
+                      {t.nav.marketplaceLand}
+                    </Link>
+                    <Link href={createPageUrl("MarketplaceOther")} className="block text-sm hover:text-amber-400 transition-colors">
+                      {t.nav.marketplaceOther}
+                    </Link>
                   </div>
                 </div>
+
                 <div>
-                  <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Contact Us</h4>
+                  <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">
+                    {t.footer.contactUs}
+                  </h4>
                   <div className="space-y-2">
-                    {/* WhatsApp */}
                     <a
-                      href="https://wa.me/+46722889588" // ändra nummer
+                      href="https://wa.me/+46722889588"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-2 text-sm hover:text-green-400 transition-colors"
@@ -402,8 +461,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                       <MessageCircle size={16} />
                       WhatsApp
                     </a>
-
-                    {/* Email */}
                     <a
                       href="mailto:your@email.com"
                       className="flex items-center gap-2 text-sm hover:text-amber-400 transition-colors"
@@ -411,8 +468,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                       <Mail size={16} />
                       Email
                     </a>
-
-                    {/* Facebook */}
                     <a
                       href="https://www.facebook.com/profile.php?id=61570746329031"
                       target="_blank"
@@ -422,7 +477,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                       <Facebook size={16} />
                       Facebook
                     </a>
-                    {/* X / Twitter */}
                     <a
                       href="https://x.com/MR4273083817955"
                       target="_blank"
@@ -434,23 +488,41 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
                     </a>
                   </div>
                 </div>
+
                 <div>
-                  <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Safety Tips</h4>
+                  <h4 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">
+                    {t.footer.safetyTips}
+                  </h4>
                   <div className="space-y-2">
-                    <span>Always meet in safe public places<br /></span>
-                    <span>Verify the product before payment<br /></span>
-                    <span>Avoid deals that seem too good to be true</span>
+                    <span>{t.footer.safetyTip1}<br /></span>
+                    <span>{t.footer.safetyTip2}<br /></span>
+                    <span>{t.footer.safetyTip3}</span>
                   </div>
                 </div>
               </div>
-              <div className=" flex flex-row justify-between border-t border-white/10 mt-10 pt-6 text-xs">
+
+              <div className="flex flex-row justify-between border-t border-white/10 mt-10 pt-6 text-xs">
                 <div>
-                  © {new Date().getFullYear()} <Link href={"https://raygalroyal.com/"} target="_blank" className=" hover:text-amber-400 font-bold">RaygalRoyal. All rights reserved.</Link>
+                  © {new Date().getFullYear()}{" "}
+                  <Link
+                    href="https://raygalroyal.com/"
+                    target="_blank"
+                    className="hover:text-amber-400 font-bold"
+                  >
+                    RaygalRoyal.
+                  </Link>{" "}
+                  {t.footer.rights}
                 </div>
-                <div className="flex flex-row space-x-3" >
-                  <Link href={"/about"} className="block text-sm hover:text-amber-400 transition-colors">About Us</Link>
-                  <Link href={"/terms"} className="block text-sm hover:text-amber-400 transition-colors">Terms & Conditions</Link>
-                  <Link href={"/privacy"} className="block text-sm hover:text-amber-400 transition-colors">Privacy Policy</Link>
+                <div className="flex flex-row space-x-3">
+                  <Link href="/about" className="block text-sm hover:text-amber-400 transition-colors">
+                    {t.footer.aboutUs}
+                  </Link>
+                  <Link href="/terms" className="block text-sm hover:text-amber-400 transition-colors">
+                    {t.footer.terms}
+                  </Link>
+                  <Link href="/privacy" className="block text-sm hover:text-amber-400 transition-colors">
+                    {t.footer.privacy}
+                  </Link>
                 </div>
               </div>
             </div>
@@ -458,5 +530,15 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
     </PresenceProvider>
+  );
+}
+
+// ─── Root export wraps everything in the LanguageProvider ────────────────────
+
+export default function SiteLayout({ children }: { children: ReactNode }) {
+  return (
+    <LanguageProvider>
+      <SiteLayoutInner>{children}</SiteLayoutInner>
+    </LanguageProvider>
   );
 }
