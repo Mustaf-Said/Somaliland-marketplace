@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
+import { PresenceProvider } from "@/lib/PresenceContext";
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<any>(null);
@@ -142,6 +143,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   const isActive = (page: string) => page.toLowerCase() === pathSegment.toLowerCase();
 
   return (
+    <PresenceProvider userId={user?.id || null}>
     <div className={`min-h-screen ${darkMode ? "dark" : ""}`}>
       <style>{`
         :root {
@@ -455,5 +457,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         </footer>
       </div>
     </div>
+    </PresenceProvider>
   );
 }

@@ -29,6 +29,7 @@ import {
   User,
   Circle
 } from "lucide-react";
+import { useOnlinePresence } from "@/lib/PresenceContext";
 
 function ListingDetailContent() {
   const searchParams = useSearchParams();
@@ -38,8 +39,10 @@ function ListingDetailContent() {
   const [chatOpen, setChatOpen] = useState(false);
   const [viewerUserId, setViewerUserId] = useState<string | null>(null);
   const [viewerEmail, setViewerEmail] = useState<string | null>(null);
-  const [sellerOnline, setSellerOnline] = useState(false);
-  const [presenceStatus, setPresenceStatus] = useState<"connecting" | "connected" | "error">("connecting");
+
+  // Read global online-presence state from the provider in the site layout.
+  // The seller is considered online if their user id is in that set.
+  const { isUserOnline, presenceStatus } = useOnlinePresence();
 
   const id = searchParams.get("id");
   const type = searchParams.get("type") || "listing";
@@ -171,80 +174,7 @@ function ListingDetailContent() {
     return typeof email === "string" && email.trim().length > 0 ? email.trim().toLowerCase() : null;
   }, [sellerProfile?.email]);
 
-  useEffect(() => {
-    if (!listing?.user_id || !viewerUserId || !listing?.id) {
-      setSellerOnline(false);
-      setPresenceStatus("connecting");
-      return;
-    }
-
-    const sellerUserId = listing.user_id;
-    const presenceRoom = `seller-presence-${listing.id}`;
-
-    const presenceChannel = supabase.channel(presenceRoom, {
-      config: {
-        presence: {
-          key: viewerUserId,
-        },
-      },
-    });
-
-    const syncPresence = () => {
-      const state = presenceChannel.presenceState() as Record<string, Array<Record<string, unknown>>>;
-      let isSellerOnline = false;
-
-      for (const metas of Object.values(state)) {
-        for (const meta of metas || []) {
-          const metaUserId =
-            typeof meta.userId === "string"
-              ? meta.userId
-              : typeof meta.user_id === "string"
-                ? meta.user_id
-                : "";
-
-          if (metaUserId === sellerUserId) {
-            isSellerOnline = true;
-            break;
-          }
-        }
-        if (isSellerOnline) {
-          break;
-        }
-      }
-
-      setSellerOnline(isSellerOnline);
-    };
-
-    presenceChannel
-      .on("presence", { event: "sync" }, syncPresence)
-      .on("presence", { event: "join" }, syncPresence)
-      .on("presence", { event: "leave" }, syncPresence)
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          setPresenceStatus("connected");
-          await presenceChannel.track({
-            userId: viewerUserId,
-            listingId: listing.id,
-            onlineAt: new Date().toISOString(),
-          });
-          syncPresence();
-          return;
-        }
-
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          setPresenceStatus("error");
-          setSellerOnline(false);
-          return;
-        }
-
-        setPresenceStatus("connecting");
-      });
-
-    return () => {
-      void presenceChannel.untrack?.();
-      supabase.removeChannel(presenceChannel);
-    };
-  }, [listing?.id, listing?.user_id, viewerUserId]);
+  const sellerOnline = isUserOnline(listing?.user_id);
 
   const sendMessage = async () => {
     if (!canUseInternalMessage) {
