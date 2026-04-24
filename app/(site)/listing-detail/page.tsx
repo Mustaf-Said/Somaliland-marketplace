@@ -172,15 +172,14 @@ function ListingDetailContent() {
   }, [sellerProfile?.email]);
 
   useEffect(() => {
-    if (!sellerAccountEmail || !viewerEmail || !viewerUserId || !listing?.id) {
+    if (!listing?.user_id || !viewerUserId || !listing?.id) {
       setSellerOnline(false);
       setPresenceStatus("connecting");
       return;
     }
 
-    const currentEmail = viewerEmail.toLowerCase();
-    const participantsKey = [currentEmail, sellerAccountEmail].sort().join("::");
-    const presenceRoom = `seller-presence-${listing.id}-${participantsKey}`;
+    const sellerUserId = listing.user_id;
+    const presenceRoom = `seller-presence-${listing.id}`;
 
     const presenceChannel = supabase.channel(presenceRoom, {
       config: {
@@ -196,8 +195,14 @@ function ListingDetailContent() {
 
       for (const metas of Object.values(state)) {
         for (const meta of metas || []) {
-          const metaEmail = typeof meta.userEmail === "string" ? meta.userEmail.toLowerCase() : "";
-          if (metaEmail === sellerAccountEmail) {
+          const metaUserId =
+            typeof meta.userId === "string"
+              ? meta.userId
+              : typeof meta.user_id === "string"
+                ? meta.user_id
+                : "";
+
+          if (metaUserId === sellerUserId) {
             isSellerOnline = true;
             break;
           }
@@ -219,7 +224,6 @@ function ListingDetailContent() {
           setPresenceStatus("connected");
           await presenceChannel.track({
             userId: viewerUserId,
-            userEmail: currentEmail,
             listingId: listing.id,
             onlineAt: new Date().toISOString(),
           });
@@ -240,7 +244,7 @@ function ListingDetailContent() {
       void presenceChannel.untrack?.();
       supabase.removeChannel(presenceChannel);
     };
-  }, [sellerAccountEmail, listing?.id, viewerEmail, viewerUserId]);
+  }, [listing?.id, listing?.user_id, viewerUserId]);
 
   const sendMessage = async () => {
     if (!canUseInternalMessage) {
@@ -405,13 +409,13 @@ function ListingDetailContent() {
               <span className="text-[var(--text-secondary)]">
                 {sellerOnline ? "Säljaren är online" : "Säljaren är offline"}
               </span>
-              <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
+              {/*     <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
                 {presenceStatus === "connected"
                   ? "Live"
                   : presenceStatus === "error"
                     ? "Offline status"
                     : "Kopplar upp"}
-              </span>
+              </span> */}
             </div>
             {listing.contact_name && (
               <p className="flex items-center gap-2 text-sm mb-3 text-[var(--text-secondary)]">
