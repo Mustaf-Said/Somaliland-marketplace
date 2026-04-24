@@ -171,6 +171,11 @@ export default function Dashboard() {
   const { data: inboxMessages = [] } = useQuery({
     queryKey: ["seller-inbox", userId, userEmail],
     enabled: !!userId && !!normalizedUserEmail,
+    // Poll every 10s so the inbox stays fresh even if Supabase Realtime
+    // (postgres_changes) is not wired up for the table / RLS blocks events.
+    refetchInterval: 10000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("contact_seller_messages")
@@ -269,6 +274,12 @@ export default function Dashboard() {
   const { data: threadMessages = [] } = useQuery({
     queryKey: ["seller-thread", userId, threadTarget?.listingId, threadTarget?.counterpartEmail],
     enabled: !!userId && !!normalizedUserEmail && !!threadTarget,
+    // Aggressive polling while a thread is open so new messages show up even
+    // if Supabase Realtime doesn't push events (e.g. table not in publication,
+    // RLS blocking the payload, or transient websocket issues).
+    refetchInterval: 3000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       if (!threadTarget || !normalizedUserEmail) {
         return [];
@@ -284,7 +295,28 @@ export default function Dashboard() {
         .order("created_at", { ascending: true });
 
       if (error) throw error;
-      return data || [];
+
+      // Merge any optimistic rows (negative ids from sendThreadReply) that
+      // haven't been confirmed by the server yet so they don't disappear
+      // when polling overwrites the cache.
+      const previous = queryClient.getQueryData<any[]>([
+        "seller-thread",
+        userId,
+        threadTarget.listingId,
+        threadTarget.counterpartEmail,
+      ]);
+      const optimistic = (previous || []).filter(
+        (item) =>
+          typeof item?.id === "number" &&
+          item.id < 0 &&
+          !(data || []).some(
+            (server) =>
+              server.message_preview === item.message_preview &&
+              server.sender_email?.toLowerCase() === item.sender_email?.toLowerCase()
+          )
+      );
+
+      return [...(data || []), ...optimistic];
     }
   });
 
