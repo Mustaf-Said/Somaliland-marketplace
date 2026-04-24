@@ -593,8 +593,6 @@ export default function Dashboard() {
     }
   }, [threadMessages]);
 
-  const approvedCount = useMemo(() => myAds.filter((item: any) => item.status === "approved").length, [myAds]);
-
   const handleAdSubmitted = () => {
     queryClient.invalidateQueries({ queryKey: ["my-ads", userId] });
     setEditingAd(null);
@@ -750,29 +748,33 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: "My Ads", value: myAds.length },
-          { label: "Messages", value: totalConversationsCount },
-          { label: "Favorites", value: 0 },
-          { label: "Approved", value: approvedCount }
-        ].map((stat) => (
-          <Card key={stat.label} className="border border-[var(--border)]">
-            <CardContent className="p-5">
-              <p className="text-xs text-[var(--text-secondary)] uppercase tracking-wide">{stat.label}</p>
-              <p className="text-2xl font-black text-[var(--text-primary)] mt-1">{stat.value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 min-w-0">
           <TabsList className="bg-[var(--bg-secondary)]">
-            <TabsTrigger value="ads">My Ads</TabsTrigger>
-            <TabsTrigger value="create">Create Ad</TabsTrigger>
-            <TabsTrigger value="messages">Messages</TabsTrigger>
-            <TabsTrigger value="favorites">Favorites</TabsTrigger>
+            <TabsTrigger value="ads" className="gap-2">
+              My Ads
+              <span className="inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border)]">
+                {myAds.length}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="messages" className="gap-2">
+              Messages
+              <span
+                className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold border ${
+                  unreadConversationsCount > 0
+                    ? "bg-amber-500 text-white border-amber-500"
+                    : "bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border)]"
+                }`}
+              >
+                {totalConversationsCount}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="favorites" className="gap-2">
+              Favorites
+              <span className="inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border)]">
+                0
+              </span>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="ads">
@@ -838,9 +840,9 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="messages">
-            <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            {/*  <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
               Inkommande meddelanden visas bara för mottagaren. Om du skickar ett meddelande sparas det också i din trådvy här.
-            </div>
+            </div> */}
             {conversationSummaries.length === 0 ? (
               <div className="text-center py-16 text-[var(--text-secondary)]">
                 <MessageCircle className="w-12 h-12 mx-auto opacity-30 mb-3" />
@@ -909,15 +911,15 @@ export default function Dashboard() {
                 aria-hidden="true"
               />
               <span className="text-[var(--text-secondary)]">
-                {counterpartOnline ? "Motpart är online" : "Motpart är offline"}
+                {counterpartOnline ? "Chaten is Open" : "Chanten is close"}
               </span>
-              <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
+              {/* <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
                 {threadConnectionStatus === "connected"
                   ? "Realtime ansluten"
                   : threadConnectionStatus === "error"
                     ? "Realtime frånkopplad"
                     : "Realtime ansluter"}
-              </span>
+              </span> */}
             </div>
           </DialogHeader>
 
