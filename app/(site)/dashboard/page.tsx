@@ -18,7 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Edit2, LayoutDashboard, Loader2, Mail, MessageCircle, Star, Trash2 } from "lucide-react";
+import { Edit2, Heart, LayoutDashboard, Loader2, Mail, MapPin, MessageCircle, Star, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { createPageUrl } from "@/utils";
+import { useFavoriteListings, useFavorites } from "@/lib/useFavorites";
 import { toast } from "sonner";
 
 type EditableAd = {
@@ -151,6 +154,9 @@ export default function Dashboard() {
       return data || null;
     }
   });
+
+  const { favoritesCount, toggleFavorite } = useFavorites();
+  const { data: favoriteListings = [], isLoading: favoritesLoading } = useFavoriteListings();
 
   const { data: myAds = [], isLoading: adsLoading } = useQuery({
     queryKey: ["my-ads", userId],
@@ -760,11 +766,10 @@ export default function Dashboard() {
             <TabsTrigger value="messages" className="gap-2">
               Messages
               <span
-                className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold border ${
-                  unreadConversationsCount > 0
+                className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold border ${unreadConversationsCount > 0
                     ? "bg-amber-500 text-white border-amber-500"
                     : "bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border)]"
-                }`}
+                  }`}
               >
                 {totalConversationsCount}
               </span>
@@ -772,7 +777,7 @@ export default function Dashboard() {
             <TabsTrigger value="favorites" className="gap-2">
               Favorites
               <span className="inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border)]">
-                0
+                {favoritesCount}
               </span>
             </TabsTrigger>
           </TabsList>
@@ -886,10 +891,70 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="favorites">
-            <div className="text-center py-16 text-[var(--text-secondary)]">
-              <Star className="w-12 h-12 mx-auto opacity-30 mb-3" />
-              <p>No favorites yet</p>
-            </div>
+            {favoritesLoading ? (
+              <div className="flex items-center justify-center py-10">
+                <Loader2 className="w-6 h-6 animate-spin text-[var(--text-secondary)]" />
+              </div>
+            ) : favoriteListings.length === 0 ? (
+              <div className="text-center py-16 text-[var(--text-secondary)]">
+                <Star className="w-12 h-12 mx-auto opacity-30 mb-3" />
+                <p>No favorites yet</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {favoriteListings.map((item: any) => {
+                  const details = item.details || {};
+                  const category = item.category || "other";
+                  const image =
+                    details.images?.[0] ||
+                    DEFAULT_LISTING_IMAGE_BY_CATEGORY[category] ||
+                    DEFAULT_LISTING_IMAGE_BY_CATEGORY.other;
+                  const price = details.price
+                    ? `$${Number(details.price).toLocaleString()}`
+                    : item.price
+                      ? `$${Number(item.price).toLocaleString()}`
+                      : "N/A";
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-4 flex items-center gap-4"
+                    >
+                      <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
+                        <img src={image} alt="" className="w-full h-full object-cover" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <Link
+                          href={createPageUrl(`ListingDetail?type=${category}&id=${item.id}`)}
+                          className="font-bold text-sm truncate block hover:text-amber-600"
+                        >
+                          {item.title}
+                        </Link>
+                        <div className="flex items-center gap-2 mt-1 text-xs text-[var(--text-secondary)]">
+                          {details.city && (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="w-3 h-3" />
+                              {details.city}
+                            </span>
+                          )}
+                          <span><RelativeTime date={item.created_at} /></span>
+                        </div>
+                      </div>
+                      <div className="text-sm font-bold text-amber-600">{price}</div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleFavorite(item.id, category)}
+                      >
+                        <Heart className="w-4 h-4 mr-2 fill-red-500 text-red-500" />
+                        Remove
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
 
