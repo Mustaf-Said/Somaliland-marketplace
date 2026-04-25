@@ -40,7 +40,7 @@ export interface Translations {
 const so: Translations = {
   topBar: {
     welcome: "Soo dhawoow",
-    guest: "Martida",
+    guest: "",
   },
   nav: {
     home: "Guriga",
