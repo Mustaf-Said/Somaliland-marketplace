@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Upload, X } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 type EditableAnnouncement = {
   id: number;
@@ -123,6 +124,8 @@ const ensureProfileExists = async (userId: string) => {
 
 export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initialAd, onCancel }: CreateAdFormProps) {
   const router = useRouter();
+  const { t } = useLanguage();
+  const f = t.form;
   const [type, setType] = useState("car");
   const [data, setData] = useState<Record<string, any>>({});
   const [images, setImages] = useState<string[]>([]);
@@ -275,12 +278,44 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
     const price = Number(data.price);
 
     if (!title || !city || !Number.isFinite(price) || price <= 0) {
-      toast.error("Please add title, city, and a valid price.");
+      toast.error(f.validationBase);
       return;
     }
 
+    if (type === "car") {
+      const brand = String(data.brand || "").trim();
+      const model = String(data.model || "").trim();
+      const year = Number(data.year);
+      const mileage = String(data.mileage || "").trim();
+      const fuelType = String(data.fuel_type || "").trim();
+      const transmission = String(data.transmission || "").trim();
+      if (!brand || !model || !year || !mileage || !fuelType || !transmission) {
+        toast.error(f.validationCarFields);
+        return;
+      }
+    }
+
+    if (type === "house") {
+      const rooms = String(data.rooms || "").trim();
+      const bathrooms = String(data.bathrooms || "").trim();
+      const area = String(data.area_sqm || "").trim();
+      if (!rooms || !bathrooms || !area) {
+        toast.error(f.validationHouseFields);
+        return;
+      }
+    }
+
+    if (type === "land") {
+      const area = String(data.area_sqm || "").trim();
+      const locationDetails = String(data.location_details || "").trim();
+      if (!area || !locationDetails) {
+        toast.error(f.validationLandFields);
+        return;
+      }
+    }
+
     if (type === "other" && !description) {
-      toast.error("Please add description for Other listings.");
+      toast.error(f.validationOtherFields);
       return;
     }
 
@@ -408,7 +443,7 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
   return (
     <div className="space-y-6">
       <div>
-        <Label>Listing Type</Label>
+        <Label>{f.listingType}</Label>
         <Select value={type} onValueChange={(v) => { setType(v); setData({}); }}>
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -421,42 +456,56 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><Label>Title *</Label><Input value={data.title || ""} onChange={(e) => set("title", e.target.value)} /></div>
-        <div><Label>City *</Label><Input value={data.city || ""} onChange={(e) => set("city", e.target.value)} /></div>
-        <div><Label>Price *</Label><Input type="number" value={data.price || ""} onChange={(e) => set("price", e.target.value)} /></div>
+        <div><Label>{f.title}</Label><Input value={data.title || ""} onChange={(e) => set("title", e.target.value)} /></div>
+        <div><Label>{f.city}</Label><Input value={data.city || ""} onChange={(e) => set("city", e.target.value)} /></div>
+        <div><Label>{f.price}</Label><Input type="number" value={data.price || ""} onChange={(e) => set("price", e.target.value)} /></div>
         <div>
-          <Label>Sell / Rent</Label>
+          <Label>{f.sellRent}</Label>
           <Select value={data.listing_type || "sell"} onValueChange={(v) => set("listing_type", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="sell">For Sale</SelectItem>
-              <SelectItem value="rent">For Rent</SelectItem>
+              <SelectItem value="sell">{f.forSale}</SelectItem>
+              <SelectItem value="rent">{f.forRent}</SelectItem>
+              <SelectItem value="wanted">{f.wanted}</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         {type === "car" && (
           <>
-            <div><Label>Car name</Label><Input value={data.brand || ""} onChange={(e) => set("brand", e.target.value)} /></div>
-            <div><Label>Model</Label><Input value={data.model || ""} onChange={(e) => set("model", e.target.value)} /></div>
-            <div><Label>Year</Label><Input type="number" value={data.year || ""} onChange={(e) => set("year", e.target.value)} /></div>
-            <div><Label>Mileage (km)</Label><Input type="number" value={data.mileage || ""} onChange={(e) => set("mileage", e.target.value)} /></div>
+            <div><Label>{f.carName}</Label><Input value={data.brand || ""} onChange={(e) => set("brand", e.target.value)} /></div>
+            <div><Label>{f.model}</Label><Input value={data.model || ""} onChange={(e) => set("model", e.target.value)} /></div>
+            <div><Label>{f.year}</Label><Input type="number" value={data.year || ""} onChange={(e) => set("year", e.target.value)} /></div>
+            <div><Label>{f.mileageKm}</Label><Input type="number" value={data.mileage || ""} onChange={(e) => set("mileage", e.target.value)} /></div>
             <div>
-              <Label>Condition</Label>
+              <Label>{f.condition}</Label>
               <Select value={data.condition || "used"} onValueChange={(v) => set("condition", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="new">New</SelectItem><SelectItem value="used">Used</SelectItem></SelectContent>
+                <SelectContent>
+                  <SelectItem value="new">{f.conditionNew}</SelectItem>
+                  <SelectItem value="used">{f.conditionUsed}</SelectItem>
+                </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Fuel Type</Label>
+              <Label>{f.fuelType}</Label>
               <Select value={data.fuel_type || ""} onValueChange={(v) => set("fuel_type", v)}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="petrol">Petrol</SelectItem>
-                  <SelectItem value="diesel">Diesel</SelectItem>
-                  <SelectItem value="electric">Electric</SelectItem>
-                  <SelectItem value="hybrid">Hybrid</SelectItem>
+                  <SelectItem value="petrol">{f.petrol}</SelectItem>
+                  <SelectItem value="diesel">{f.diesel}</SelectItem>
+                  <SelectItem value="electric">{f.electric}</SelectItem>
+                  <SelectItem value="hybrid">{f.hybrid}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>{f.transmission}</Label>
+              <Select value={data.transmission || ""} onValueChange={(v) => set("transmission", v)}>
+                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="manual">{f.manual}</SelectItem>
+                  <SelectItem value="automatic">{f.automatic}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -466,77 +515,81 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
         {type === "house" && (
           <>
             <div>
-              <Label>Property Type</Label>
+              <Label>{f.propertyType}</Label>
               <Select value={data.property_type || "apartment"} onValueChange={(v) => set("property_type", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="villa">Villa</SelectItem><SelectItem value="apartment">Apartment</SelectItem>
-                  <SelectItem value="house">House</SelectItem><SelectItem value="studio">Studio</SelectItem>
+                  <SelectItem value="villa">{f.villa}</SelectItem>
+                  <SelectItem value="apartment">{f.apartment}</SelectItem>
+                  <SelectItem value="house">{f.houseType}</SelectItem>
+                  <SelectItem value="studio">{f.studio}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Rooms</Label><Input type="number" value={data.rooms || ""} onChange={(e) => set("rooms", e.target.value)} /></div>
-            <div><Label>Bathrooms</Label><Input type="number" value={data.bathrooms || ""} onChange={(e) => set("bathrooms", e.target.value)} /></div>
-            <div><Label>Area (m²)</Label><Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} /></div>
+            <div><Label>{f.rooms}</Label><Input type="number" value={data.rooms || ""} onChange={(e) => set("rooms", e.target.value)} /></div>
+            <div><Label>{f.bathrooms}</Label><Input type="number" value={data.bathrooms || ""} onChange={(e) => set("bathrooms", e.target.value)} /></div>
+            <div><Label>{f.areaSqm}</Label><Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} /></div>
           </>
         )}
 
         {type === "land" && (
           <>
-            <div><Label>Area (m²) *</Label><Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} /></div>
+            <div><Label>{f.areaSqm}</Label><Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} /></div>
             <div>
-              <Label>Land Type</Label>
+              <Label>{f.landType}</Label>
               <Select value={data.land_type || "residential"} onValueChange={(v) => set("land_type", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="residential">Residential</SelectItem><SelectItem value="commercial">Commercial</SelectItem>
-                  <SelectItem value="agricultural">Agricultural</SelectItem><SelectItem value="industrial">Industrial</SelectItem>
+                  <SelectItem value="residential">{f.residential}</SelectItem>
+                  <SelectItem value="commercial">{f.commercial}</SelectItem>
+                  <SelectItem value="agricultural">{f.agricultural}</SelectItem>
+                  <SelectItem value="industrial">{f.industrial}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Location Details</Label><Input value={data.location_details || ""} onChange={(e) => set("location_details", e.target.value)} /></div>
+            <div><Label>{f.locationDetails}</Label><Input value={data.location_details || ""} onChange={(e) => set("location_details", e.target.value)} /></div>
           </>
         )}
 
         {type === "other" && (
           <>
             <div>
-              <Label>Condition *</Label>
+              <Label>{f.condition}</Label>
               <Select value={data.condition || "used"} onValueChange={(v) => set("condition", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="used">Used</SelectItem>
+                  <SelectItem value="new">{f.conditionNew}</SelectItem>
+                  <SelectItem value="used">{f.conditionUsed}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </>
         )}
 
-        <div><Label>Name</Label><Input value={data.contact_name || ""} onChange={(e) => set("contact_name", e.target.value)} /></div>
-        <div><Label>Mobile</Label><Input value={data.contact_phone || ""} onChange={(e) => set("contact_phone", e.target.value)} /></div>
-        <div><Label>Contact Email</Label><Input value={data.contact_email || ""} onChange={(e) => set("contact_email", e.target.value)} /></div>
+        <div><Label>{f.name}</Label><Input value={data.contact_name || ""} onChange={(e) => set("contact_name", e.target.value)} /></div>
+        <div><Label>{f.mobile}</Label><Input value={data.contact_phone || ""} onChange={(e) => set("contact_phone", e.target.value)} /></div>
+        <div><Label>{f.contactEmail}</Label><Input value={data.contact_email || ""} onChange={(e) => set("contact_email", e.target.value)} /></div>
       </div>
 
       <div>
-        <Label>{type === "other" ? "Description (Explain what item is)" : "Description"}</Label>
+        <Label>{type === "other" ? f.descriptionOther : f.description}</Label>
         <Textarea value={data.description || ""} onChange={(e) => set("description", e.target.value)} rows={4} />
       </div>
 
       <div>
-        <Label>Images</Label>
+        <Label>{f.images}</Label>
         <div className="flex flex-col sm:flex-row gap-2 mt-2">
           <Input
-            placeholder="Paste image URL"
+            placeholder={f.pasteImageUrl}
             value={imageUrlInput}
             onChange={(e) => setImageUrlInput(e.target.value)}
           />
           <Button type="button" variant="outline" onClick={addImageUrl}>
-            Add URL
+            {f.addUrl}
           </Button>
         </div>
         <p className="text-xs text-[var(--text-secondary)] mt-1">
-          Uploaded files are stored in Supabase Storage. You can also paste image URLs.
+          {f.uploadHint}
         </p>
         <div className="flex flex-wrap gap-3 mt-2">
           {images.map((img, i) => (
@@ -558,18 +611,18 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       <div className="flex flex-wrap gap-3">
         {initialAd && (
           <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-            Cancel edit
+            {f.cancelEdit}
           </Button>
         )}
         <Button onClick={handleSubmit} disabled={saving} className="bg-amber-500 hover:bg-amber-600 text-white">
-        {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-          {initialAd ? "Update Ad for Approval" : "Submit Ad for Approval"}
+          {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+          {initialAd ? f.update : f.submit}
         </Button>
       </div>
       {!userId && (
-        <p className="text-xs text-[var(--text-secondary)]">Posting as guest. Create an account to track your approved and pending ads in Dashboard.</p>
+        <p className="text-xs text-[var(--text-secondary)]">{f.postingAsGuest}</p>
       )}
-      <p className="text-xs text-[var(--text-secondary)]">This announcement is published after admin approval.</p>
+      <p className="text-xs text-[var(--text-secondary)]">{f.adminApproval}</p>
     </div>
   );
 }
