@@ -964,7 +964,7 @@ export default function Dashboard() {
       </div>
 
       <Dialog open={!!threadTarget} onOpenChange={(open) => !open && setThreadTarget(null)}>
-        <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent className="max-w-[95vw] sm:max-w-2xl sm:max-h-[90vh] max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader className="shrink-0">
             <DialogTitle>{threadTarget?.listingTitle || "Meddelande"}</DialogTitle>
             <DialogDescription>
