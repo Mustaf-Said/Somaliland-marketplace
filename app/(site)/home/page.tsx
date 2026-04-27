@@ -3,6 +3,7 @@ import Link from "next/link";
 import ListingCard from "@/components/marketplace/ListingCard";
 import { ArrowRight } from "lucide-react";
 import WeatherWidget from "@/components/home/WeatherWidget";
+import HomeSearchSection from "@/components/home/HomeSearchSection";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +112,8 @@ export default async function Home() {
       <div className="max-w-7xl mx-auto px-4 py-6 lg:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           <div>
+            <HomeSearchSection />
+
             {[
               { title: "Cars", href: "/marketplace-cars", type: "car", listings: carListings },
               { title: "Houses", href: "/marketplace-houses", type: "house", listings: houseListings },
