@@ -767,8 +767,8 @@ export default function Dashboard() {
               Messages
               <span
                 className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold border ${unreadConversationsCount > 0
-                    ? "bg-amber-500 text-white border-amber-500"
-                    : "bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border)]"
+                  ? "bg-amber-500 text-white border-amber-500"
+                  : "bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border)]"
                   }`}
               >
                 {totalConversationsCount}
@@ -964,8 +964,8 @@ export default function Dashboard() {
       </div>
 
       <Dialog open={!!threadTarget} onOpenChange={(open) => !open && setThreadTarget(null)}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader className="shrink-0">
             <DialogTitle>{threadTarget?.listingTitle || "Meddelande"}</DialogTitle>
             <DialogDescription>
               Läs meddelandet och svara direkt. Tråden uppdateras automatiskt när båda är online.
