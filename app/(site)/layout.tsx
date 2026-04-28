@@ -1,6 +1,7 @@
 "use client";
 
-import { MessageCircle, Mail, Facebook, Twitter } from "lucide-react";
+import { MessageCircle, Facebook, Twitter } from "lucide-react";
+import ContactAdminDialog from "@/components/ContactAdminDialog";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -461,13 +462,7 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                       <MessageCircle size={16} />
                       WhatsApp
                     </a>
-                    <a
-                      href="mailto:your@email.com"
-                      className="flex items-center gap-2 text-sm hover:text-amber-400 transition-colors"
-                    >
-                      <Mail size={16} />
-                      Email
-                    </a>
+                    <ContactAdminDialog />
                     <a
                       href="https://www.facebook.com/profile.php?id=61570746329031"
                       target="_blank"
