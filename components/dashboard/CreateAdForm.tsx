@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Loader2, Upload, X } from "lucide-react";
+import { CheckCircle2, Loader2, Upload, X } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 type EditableAnnouncement = {
@@ -133,8 +133,13 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
   const [saving, setSaving] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [imageUrlInput, setImageUrlInput] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  const set = (key: string, val: any) => setData((prev) => ({ ...prev, [key]: val }));
+  const set = (key: string, val: any) => {
+    setData((prev) => ({ ...prev, [key]: val }));
+    setErrors((prev) => { const next = { ...prev }; delete next[key]; return next; });
+  };
 
   useEffect(() => {
     if (!initialAd) {
@@ -269,55 +274,53 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
     setImageUrlInput("");
   };
 
+  const validate = (): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    const title = String(data.title || "").trim();
+    const city = String(data.city || "").trim();
+    const description = String(data.description || "").trim();
+    const price = Number(data.price);
+
+    if (!title) errs.title = "Title is required";
+    if (!city) errs.city = "City is required";
+    if (!Number.isFinite(price) || price <= 0) errs.price = "A valid price is required";
+    if (!description) errs.description = "Description is required";
+
+    if (type === "car") {
+      if (!String(data.brand || "").trim()) errs.brand = "Car name is required";
+      if (!String(data.model || "").trim()) errs.model = "Model is required";
+      if (!Number(data.year)) errs.year = "Year is required";
+      if (!String(data.mileage || "").trim()) errs.mileage = "Mileage is required";
+      if (!String(data.fuel_type || "").trim()) errs.fuel_type = "Fuel type is required";
+      if (!String(data.transmission || "").trim()) errs.transmission = "Transmission is required";
+    }
+    if (type === "house") {
+      if (!String(data.rooms || "").trim()) errs.rooms = "Rooms is required";
+      if (!String(data.bathrooms || "").trim()) errs.bathrooms = "Bathrooms is required";
+      if (!String(data.area_sqm || "").trim()) errs.area_sqm = "Area is required";
+    }
+    if (type === "land") {
+      if (!String(data.area_sqm || "").trim()) errs.area_sqm = "Area is required";
+      if (!String(data.location_details || "").trim()) errs.location_details = "Location details is required";
+    }
+
+    return errs;
+  };
+
   const handleSubmit = async () => {
+    const errs = validate();
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      return;
+    }
+    setErrors({});
+
     const isGuestSubmission = !userId;
     const isEditMode = !!initialAd;
     const title = String(data.title || "").trim();
     const city = String(data.city || "").trim();
     const description = String(data.description || "").trim();
     const price = Number(data.price);
-
-    if (!title || !city || !Number.isFinite(price) || price <= 0) {
-      toast.error(f.validationBase);
-      return;
-    }
-
-    if (type === "car") {
-      const brand = String(data.brand || "").trim();
-      const model = String(data.model || "").trim();
-      const year = Number(data.year);
-      const mileage = String(data.mileage || "").trim();
-      const fuelType = String(data.fuel_type || "").trim();
-      const transmission = String(data.transmission || "").trim();
-      if (!brand || !model || !year || !mileage || !fuelType || !transmission) {
-        toast.error(f.validationCarFields);
-        return;
-      }
-    }
-
-    if (type === "house") {
-      const rooms = String(data.rooms || "").trim();
-      const bathrooms = String(data.bathrooms || "").trim();
-      const area = String(data.area_sqm || "").trim();
-      if (!rooms || !bathrooms || !area) {
-        toast.error(f.validationHouseFields);
-        return;
-      }
-    }
-
-    if (type === "land") {
-      const area = String(data.area_sqm || "").trim();
-      const locationDetails = String(data.location_details || "").trim();
-      if (!area || !locationDetails) {
-        toast.error(f.validationLandFields);
-        return;
-      }
-    }
-
-    if (type === "other" && !description) {
-      toast.error(f.validationOtherFields);
-      return;
-    }
 
     if (userId) {
       const profileState = await ensureProfileExists(userId);
@@ -425,7 +428,7 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       return;
     }
 
-    toast.success(isEditMode ? "Ad updated and sent for approval!" : "Ad submitted for approval!");
+    setSubmitSuccess(true);
     setData({});
     setImages((prev) => {
       prev.forEach(revokeObjectUrl);
@@ -434,6 +437,7 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
     setSaving(false);
 
     if (isEditMode) {
+      toast.success("Ad updated and sent for approval!");
       onCancel?.();
       return;
     }
@@ -446,11 +450,41 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
     onSuccess?.();
   };
 
+  const err = (key: string) => errors[key] ? (
+    <p className="text-xs text-red-500 mt-1">{errors[key]}</p>
+  ) : null;
+
+  const inputCls = (key: string) =>
+    errors[key] ? "border-red-500 focus-visible:ring-red-500" : "";
+
+  const selectCls = (key: string) =>
+    errors[key] ? "border-red-500 ring-red-500" : "";
+
+  if (submitSuccess) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 space-y-4 text-center">
+        <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center">
+          <CheckCircle2 className="w-9 h-9 text-emerald-600" />
+        </div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">Ad Created Successfully!</h2>
+        <p className="text-sm text-[var(--text-secondary)] max-w-sm">
+          Your ad has been submitted and is waiting for admin approval. It will be visible once approved.
+        </p>
+        <Button
+          className="bg-amber-500 hover:bg-amber-600 text-white mt-2"
+          onClick={() => { setSubmitSuccess(false); setType("car"); setData({}); setImages([]); setErrors({}); }}
+        >
+          Post Another Ad
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <Label>{f.listingType}</Label>
-        <Select value={type} onValueChange={(v) => { setType(v); setData({}); }}>
+        <Select value={type} onValueChange={(v) => { setType(v); setData({}); setErrors({}); }}>
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="car">Car</SelectItem>
@@ -462,9 +496,21 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><Label>{f.title}</Label><Input value={data.title || ""} onChange={(e) => set("title", e.target.value)} /></div>
-        <div><Label>{f.city}</Label><Input value={data.city || ""} onChange={(e) => set("city", e.target.value)} /></div>
-        <div><Label>{f.price}</Label><Input type="number" value={data.price || ""} onChange={(e) => set("price", e.target.value)} /></div>
+        <div>
+          <Label>{f.title} <span className="text-red-500">*</span></Label>
+          <Input value={data.title || ""} onChange={(e) => set("title", e.target.value)} className={inputCls("title")} />
+          {err("title")}
+        </div>
+        <div>
+          <Label>{f.city} <span className="text-red-500">*</span></Label>
+          <Input value={data.city || ""} onChange={(e) => set("city", e.target.value)} className={inputCls("city")} />
+          {err("city")}
+        </div>
+        <div>
+          <Label>{f.price} <span className="text-red-500">*</span></Label>
+          <Input type="number" value={data.price || ""} onChange={(e) => set("price", e.target.value)} className={inputCls("price")} />
+          {err("price")}
+        </div>
         <div>
           <Label>{f.sellRent}</Label>
           <Select value={data.listing_type || "sell"} onValueChange={(v) => set("listing_type", v)}>
@@ -479,10 +525,26 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
 
         {type === "car" && (
           <>
-            <div><Label>{f.carName}</Label><Input value={data.brand || ""} onChange={(e) => set("brand", e.target.value)} /></div>
-            <div><Label>{f.model}</Label><Input value={data.model || ""} onChange={(e) => set("model", e.target.value)} /></div>
-            <div><Label>{f.year}</Label><Input type="number" value={data.year || ""} onChange={(e) => set("year", e.target.value)} /></div>
-            <div><Label>{f.mileageKm}</Label><Input type="number" value={data.mileage || ""} onChange={(e) => set("mileage", e.target.value)} /></div>
+            <div>
+              <Label>{f.carName} <span className="text-red-500">*</span></Label>
+              <Input value={data.brand || ""} onChange={(e) => set("brand", e.target.value)} className={inputCls("brand")} />
+              {err("brand")}
+            </div>
+            <div>
+              <Label>{f.model} <span className="text-red-500">*</span></Label>
+              <Input value={data.model || ""} onChange={(e) => set("model", e.target.value)} className={inputCls("model")} />
+              {err("model")}
+            </div>
+            <div>
+              <Label>{f.year} <span className="text-red-500">*</span></Label>
+              <Input type="number" value={data.year || ""} onChange={(e) => set("year", e.target.value)} className={inputCls("year")} />
+              {err("year")}
+            </div>
+            <div>
+              <Label>{f.mileageKm} <span className="text-red-500">*</span></Label>
+              <Input type="number" value={data.mileage || ""} onChange={(e) => set("mileage", e.target.value)} className={inputCls("mileage")} />
+              {err("mileage")}
+            </div>
             <div>
               <Label>{f.condition}</Label>
               <Select value={data.condition || "used"} onValueChange={(v) => set("condition", v)}>
@@ -494,9 +556,9 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
               </Select>
             </div>
             <div>
-              <Label>{f.fuelType}</Label>
+              <Label>{f.fuelType} <span className="text-red-500">*</span></Label>
               <Select value={data.fuel_type || ""} onValueChange={(v) => set("fuel_type", v)}>
-                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectTrigger className={selectCls("fuel_type")}><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="petrol">{f.petrol}</SelectItem>
                   <SelectItem value="diesel">{f.diesel}</SelectItem>
@@ -504,16 +566,18 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
                   <SelectItem value="hybrid">{f.hybrid}</SelectItem>
                 </SelectContent>
               </Select>
+              {err("fuel_type")}
             </div>
             <div>
-              <Label>{f.transmission}</Label>
+              <Label>{f.transmission} <span className="text-red-500">*</span></Label>
               <Select value={data.transmission || ""} onValueChange={(v) => set("transmission", v)}>
-                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectTrigger className={selectCls("transmission")}><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="manual">{f.manual}</SelectItem>
                   <SelectItem value="automatic">{f.automatic}</SelectItem>
                 </SelectContent>
               </Select>
+              {err("transmission")}
             </div>
           </>
         )}
@@ -532,15 +596,31 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>{f.rooms}</Label><Input type="number" value={data.rooms || ""} onChange={(e) => set("rooms", e.target.value)} /></div>
-            <div><Label>{f.bathrooms}</Label><Input type="number" value={data.bathrooms || ""} onChange={(e) => set("bathrooms", e.target.value)} /></div>
-            <div><Label>{f.areaSqm}</Label><Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} /></div>
+            <div>
+              <Label>{f.rooms} <span className="text-red-500">*</span></Label>
+              <Input type="number" value={data.rooms || ""} onChange={(e) => set("rooms", e.target.value)} className={inputCls("rooms")} />
+              {err("rooms")}
+            </div>
+            <div>
+              <Label>{f.bathrooms} <span className="text-red-500">*</span></Label>
+              <Input type="number" value={data.bathrooms || ""} onChange={(e) => set("bathrooms", e.target.value)} className={inputCls("bathrooms")} />
+              {err("bathrooms")}
+            </div>
+            <div>
+              <Label>{f.areaSqm} <span className="text-red-500">*</span></Label>
+              <Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} className={inputCls("area_sqm")} />
+              {err("area_sqm")}
+            </div>
           </>
         )}
 
         {type === "land" && (
           <>
-            <div><Label>{f.areaSqm}</Label><Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} /></div>
+            <div>
+              <Label>{f.areaSqm} <span className="text-red-500">*</span></Label>
+              <Input type="number" value={data.area_sqm || ""} onChange={(e) => set("area_sqm", e.target.value)} className={inputCls("area_sqm")} />
+              {err("area_sqm")}
+            </div>
             <div>
               <Label>{f.landType}</Label>
               <Select value={data.land_type || "residential"} onValueChange={(v) => set("land_type", v)}>
@@ -553,7 +633,11 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>{f.locationDetails}</Label><Input value={data.location_details || ""} onChange={(e) => set("location_details", e.target.value)} /></div>
+            <div>
+              <Label>{f.locationDetails} <span className="text-red-500">*</span></Label>
+              <Input value={data.location_details || ""} onChange={(e) => set("location_details", e.target.value)} className={inputCls("location_details")} />
+              {err("location_details")}
+            </div>
           </>
         )}
 
@@ -578,8 +662,14 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       </div>
 
       <div>
-        <Label>{type === "other" ? f.descriptionOther : f.description}</Label>
-        <Textarea value={data.description || ""} onChange={(e) => set("description", e.target.value)} rows={4} />
+        <Label>{type === "other" ? f.descriptionOther : f.description} <span className="text-red-500">*</span></Label>
+        <Textarea
+          value={data.description || ""}
+          onChange={(e) => set("description", e.target.value)}
+          rows={4}
+          className={errors.description ? "border-red-500 focus-visible:ring-red-500" : ""}
+        />
+        {err("description")}
       </div>
 
       <div>
