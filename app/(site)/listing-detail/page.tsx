@@ -30,8 +30,11 @@ import {
   Circle
 } from "lucide-react";
 import { useOnlinePresence } from "@/lib/PresenceContext";
+import { useLanguage } from "@/lib/LanguageContext";
 
 function ListingDetailContent() {
+  const { t } = useLanguage();
+  const l = t.listing;
   const searchParams = useSearchParams();
   const [imgIdx, setImgIdx] = useState(0);
   const [msgBody, setMsgBody] = useState("");
@@ -232,7 +235,7 @@ function ListingDetailContent() {
   if (!listing) {
     return (
       <div className="flex items-center justify-center min-h-[50vh] text-[var(--text-secondary)]">
-        Listing not found.
+        {l.notFound}
       </div>
     );
   }
@@ -244,8 +247,8 @@ function ListingDetailContent() {
           <MapPin className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-[var(--text-primary)]">Listing Details</h1>
-          <p className="text-sm text-[var(--text-secondary)]">View listing information</p>
+          <h1 className="text-3xl font-black text-[var(--text-primary)]">{l.pageTitle}</h1>
+          <p className="text-sm text-[var(--text-secondary)]">{l.pageSubtitle}</p>
         </div>
       </div>
 
@@ -270,14 +273,14 @@ function ListingDetailContent() {
             )}
             <div className="absolute top-4 left-4">
               <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : listing.listing_type === "wanted" ? "bg-blue-500" : "bg-emerald-500"} text-white border-0 font-bold`}>
-                {listing.listing_type === "rent" ? "For Rent" : listing.listing_type === "wanted" ? "Wanted" : "For Sale"}
+                {listing.listing_type === "rent" ? l.forRent : listing.listing_type === "wanted" ? l.wanted : l.forSale}
               </Badge>
             </div>
           </div>
 
           {listing.created_at && (
             <p className="text-xs text-[var(--text-secondary)] mt-2">
-              Publicerad: {new Date(listing.created_at).toLocaleDateString("sv-SE", { year: "numeric", month: "long", day: "numeric" })}
+              {l.published}: {new Date(listing.created_at).toLocaleDateString("sv-SE", { year: "numeric", month: "long", day: "numeric" })}
             </p>
           )}
 
@@ -298,40 +301,40 @@ function ListingDetailContent() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-5 border-y border-[var(--border)]">
               {listing.category === "car" && (
                 <>
-                  {listing.brand && <div><p className="text-xs text-[var(--text-secondary)]">Brand</p><p className="font-bold">{listing.brand} {listing.model}</p></div>}
-                  {listing.year && <div><p className="text-xs text-[var(--text-secondary)]">Year</p><p className="font-bold">{listing.year}</p></div>}
-                  {listing.mileage && <div><p className="text-xs text-[var(--text-secondary)]">Mileage</p><p className="font-bold">{Number(listing.mileage).toLocaleString()} km</p></div>}
-                  {listing.fuel_type && <div><p className="text-xs text-[var(--text-secondary)]">Fuel</p><p className="font-bold capitalize">{listing.fuel_type}</p></div>}
-                  {listing.transmission && <div><p className="text-xs text-[var(--text-secondary)]">Transmission</p><p className="font-bold capitalize">{listing.transmission}</p></div>}
-                  {listing.condition && <div><p className="text-xs text-[var(--text-secondary)]">Condition</p><p className="font-bold capitalize">{listing.condition}</p></div>}
+                  {listing.brand && <div><p className="text-xs text-[var(--text-secondary)]">{l.brand}</p><p className="font-bold">{listing.brand} {listing.model}</p></div>}
+                  {listing.year && <div><p className="text-xs text-[var(--text-secondary)]">{l.year}</p><p className="font-bold">{listing.year}</p></div>}
+                  {listing.mileage && <div><p className="text-xs text-[var(--text-secondary)]">{l.mileage}</p><p className="font-bold">{Number(listing.mileage).toLocaleString()} km</p></div>}
+                  {listing.fuel_type && <div><p className="text-xs text-[var(--text-secondary)]">{l.fuel}</p><p className="font-bold capitalize">{listing.fuel_type}</p></div>}
+                  {listing.transmission && <div><p className="text-xs text-[var(--text-secondary)]">{l.transmission}</p><p className="font-bold capitalize">{listing.transmission}</p></div>}
+                  {listing.condition && <div><p className="text-xs text-[var(--text-secondary)]">{l.condition}</p><p className="font-bold capitalize">{listing.condition}</p></div>}
                 </>
               )}
               {listing.category === "house" && (
                 <>
-                  {listing.property_type && <div><p className="text-xs text-[var(--text-secondary)]">Type</p><p className="font-bold capitalize">{listing.property_type}</p></div>}
-                  {listing.rooms && <div><p className="text-xs text-[var(--text-secondary)]">Rooms</p><p className="font-bold">{listing.rooms}</p></div>}
-                  {listing.bathrooms && <div><p className="text-xs text-[var(--text-secondary)]">Bathrooms</p><p className="font-bold">{listing.bathrooms}</p></div>}
-                  {listing.area_sqm && <div><p className="text-xs text-[var(--text-secondary)]">Area</p><p className="font-bold">{listing.area_sqm} m²</p></div>}
-                  {listing.floor && <div><p className="text-xs text-[var(--text-secondary)]">Floor</p><p className="font-bold">{listing.floor}</p></div>}
+                  {listing.property_type && <div><p className="text-xs text-[var(--text-secondary)]">{l.type}</p><p className="font-bold capitalize">{listing.property_type}</p></div>}
+                  {listing.rooms && <div><p className="text-xs text-[var(--text-secondary)]">{l.rooms}</p><p className="font-bold">{listing.rooms}</p></div>}
+                  {listing.bathrooms && <div><p className="text-xs text-[var(--text-secondary)]">{l.bathrooms}</p><p className="font-bold">{listing.bathrooms}</p></div>}
+                  {listing.area_sqm && <div><p className="text-xs text-[var(--text-secondary)]">{l.area}</p><p className="font-bold">{listing.area_sqm} m²</p></div>}
+                  {listing.floor && <div><p className="text-xs text-[var(--text-secondary)]">{l.floor}</p><p className="font-bold">{listing.floor}</p></div>}
                 </>
               )}
               {listing.category === "land" && (
                 <>
-                  {listing.area_sqm && <div><p className="text-xs text-[var(--text-secondary)]">Area</p><p className="font-bold">{listing.area_sqm} m²</p></div>}
-                  {listing.land_type && <div><p className="text-xs text-[var(--text-secondary)]">Land Type</p><p className="font-bold capitalize">{listing.land_type}</p></div>}
-                  {listing.location_details && <div><p className="text-xs text-[var(--text-secondary)]">Location</p><p className="font-bold">{listing.location_details}</p></div>}
+                  {listing.area_sqm && <div><p className="text-xs text-[var(--text-secondary)]">{l.area}</p><p className="font-bold">{listing.area_sqm} m²</p></div>}
+                  {listing.land_type && <div><p className="text-xs text-[var(--text-secondary)]">{l.landType}</p><p className="font-bold capitalize">{listing.land_type}</p></div>}
+                  {listing.location_details && <div><p className="text-xs text-[var(--text-secondary)]">{l.location}</p><p className="font-bold">{listing.location_details}</p></div>}
                 </>
               )}
               {listing.category === "other" && (
                 <>
-                  {listing.condition && <div><p className="text-xs text-[var(--text-secondary)]">Condition</p><p className="font-bold capitalize">{listing.condition}</p></div>}
+                  {listing.condition && <div><p className="text-xs text-[var(--text-secondary)]">{l.condition}</p><p className="font-bold capitalize">{listing.condition}</p></div>}
                 </>
               )}
             </div>
 
             {listing.description && (
               <div className="mt-5">
-                <h3 className="font-bold mb-2">Description</h3>
+                <h3 className="font-bold mb-2">{l.description}</h3>
                 <p className="text-[var(--text-secondary)] text-sm leading-relaxed">{listing.description}</p>
               </div>
             )}
@@ -340,11 +343,11 @@ function ListingDetailContent() {
 
         <div className="space-y-6">
           <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-6">
-            <h3 className="font-bold text-lg mb-4">Contact Seller</h3>
+            <h3 className="font-bold text-lg mb-4">{l.contactSeller}</h3>
             <div className="mb-4 flex items-center gap-2 text-sm">
               <span className={`inline-flex h-2.5 w-2.5 rounded-full ${sellerOnline ? "bg-emerald-500" : "bg-slate-400"}`} />
               <span className="text-[var(--text-secondary)]">
-                {sellerOnline ? "Säljaren är online" : "Säljaren är offline"}
+                {sellerOnline ? l.sellerOnline : l.sellerOffline}
               </span>
               {/*     <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
                 {presenceStatus === "connected"
@@ -373,56 +376,48 @@ function ListingDetailContent() {
               <DialogTrigger asChild>
                 <Button className="w-full bg-amber-500 hover:bg-amber-600 text-white">
                   <Send className="w-4 h-4 mr-2" />
-                  Chata med säljaren
+                  {l.chatWithSeller}
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-lg">
                 {canUseInternalMessage ? (
                   <>
                     <DialogHeader>
-                      <DialogTitle>Chata med säljaren</DialogTitle>
-                      <DialogDescription>
-                        Skriv ett meddelande till säljaren. Tråden uppdateras live när båda är online.
-                      </DialogDescription>
+                      <DialogTitle>{l.chatTitle}</DialogTitle>
+                      <DialogDescription>{l.chatDesc}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3">
                       <Textarea
-                        placeholder="Skriv ditt meddelande..."
+                        placeholder={l.writeMessage}
                         value={msgBody}
                         onChange={(e) => setMsgBody(e.target.value)}
                         rows={5}
                       />
                       <Button onClick={sendMessage} disabled={sending} className="w-full bg-amber-500 hover:bg-amber-600 text-white">
                         {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                        Skicka meddelande
+                        {l.sendMessage}
                       </Button>
                     </div>
                   </>
                 ) : (
                   <>
                     <DialogHeader>
-                      <DialogTitle>Chat ej tillgänglig</DialogTitle>
+                      <DialogTitle>{l.chatNotAvailableTitle}</DialogTitle>
                     </DialogHeader>
                     <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
                       <div className="flex items-start gap-3">
                         <CheckCircle2 className="w-5 h-5 mt-0.5 text-amber-700" />
                         <div className="text-sm text-amber-900">
-                          {!viewerHasAccount && (
-                            <p>Om du vill chatta med säljaren behöver du skapa konto och logga in.</p>
-                          )}
-                          {viewerHasAccount && !sellerHasAccount && (
-                            <p>Den här säljaren har inget konto. Chat är därför inte tillgänglig.</p>
-                          )}
-                          {isOwnListing && (
-                            <p>Det här är din annons. Du kan inte skicka meddelande till dig själv.</p>
-                          )}
-                          <p className="mt-1">Du kan kontakta via e-post med knappen nedan.</p>
+                          {!viewerHasAccount && <p>{l.chatNoAccount}</p>}
+                          {viewerHasAccount && !sellerHasAccount && <p>{l.chatNoSellerAccount}</p>}
+                          {isOwnListing && <p>{l.chatOwnListing}</p>}
+                          <p className="mt-1">{l.chatEmailHint}</p>
                         </div>
                       </div>
 
                       {!viewerHasAccount && (
                         <Button asChild className="w-full" variant="outline">
-                          <Link href="/auth">Skapa konto för att chatta</Link>
+                          <Link href="/auth">{l.createAccountToChat}</Link>
                         </Button>
                       )}
 
@@ -430,7 +425,7 @@ function ListingDetailContent() {
                         <Button asChild className="w-full bg-amber-500 hover:bg-amber-600 text-white">
                           <a href={`mailto:${listing.contact_email}`}>
                             <Mail className="w-4 h-4 mr-2" />
-                            Kontakta via e-post
+                            {l.contactViaEmail}
                           </a>
                         </Button>
                       )}

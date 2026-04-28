@@ -6,6 +6,7 @@ import { supabase } from "@/api/supabaseClient";
 import ListingCard from "@/components/marketplace/ListingCard";
 import MarketplaceFilters from "@/components/marketplace/MarketplaceFilters";
 import { Loader2, Map } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 type Listing = {
   id: number;
@@ -22,6 +23,8 @@ type Listing = {
 };
 
 export default function MarketplaceLand() {
+  const { t } = useLanguage();
+  const m = t.marketplace;
   const [filters, setFilters] = useState({
     search: "",
     listing_type: "all",
@@ -105,8 +108,8 @@ export default function MarketplaceLand() {
           <Map className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-[var(--text-primary)]">Land</h1>
-          <p className="text-sm text-[var(--text-secondary)]">Marketplace</p>
+          <h1 className="text-3xl font-black text-[var(--text-primary)]">{m.land}</h1>
+          <p className="text-sm text-[var(--text-secondary)]">{m.label}</p>
         </div>
       </div>
 
@@ -119,7 +122,7 @@ export default function MarketplaceLand() {
       ) : filteredListings.length === 0 ? (
         <div className="text-center py-16 text-[var(--text-secondary)]">
           <Map className="w-12 h-12 mx-auto opacity-30 mb-3" />
-          <p>No approved land listings found</p>
+          <p>{m.noListingsLand}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

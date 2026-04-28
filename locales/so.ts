@@ -3,102 +3,77 @@
 export interface Translations {
   topBar: { welcome: string; guest: string };
   nav: {
-    home: string;
-    weather: string;
-    postAd: string;
-    marketplace: string;
-    marketplaceCars: string;
-    marketplaceHouses: string;
-    marketplaceLand: string;
-    marketplaceOther: string;
-    jobs: string;
-    findJob: string;
-    findEmployee: string;
+    home: string; weather: string; postAd: string;
+    marketplace: string; marketplaceCars: string; marketplaceHouses: string;
+    marketplaceLand: string; marketplaceOther: string;
+    jobs: string; findJob: string; findEmployee: string;
   };
-  user: {
-    dashboard: string;
-    adminPanel: string;
-    signOut: string;
-    signIn: string;
-  };
+  user: { dashboard: string; adminPanel: string; signOut: string; signIn: string };
   profile: { notMember: string; loadError: string };
   footer: {
-    description: string;
-    marketplace: string;
-    contactUs: string;
-    safetyTips: string;
-    safetyTip1: string;
-    safetyTip2: string;
-    safetyTip3: string;
-    aboutUs: string;
-    terms: string;
-    privacy: string;
-    rights: string;
+    description: string; marketplace: string; contactUs: string;
+    safetyTips: string; safetyTip1: string; safetyTip2: string; safetyTip3: string;
+    aboutUs: string; terms: string; privacy: string; rights: string;
   };
   form: {
-    listingType: string;
-    title: string;
-    city: string;
-    price: string;
-    sellRent: string;
-    forSale: string;
-    forRent: string;
-    wanted: string;
-    carName: string;
-    model: string;
-    year: string;
-    mileageKm: string;
-    condition: string;
-    conditionNew: string;
-    conditionUsed: string;
-    fuelType: string;
-    petrol: string;
-    diesel: string;
-    electric: string;
-    hybrid: string;
-    transmission: string;
-    manual: string;
-    automatic: string;
-    propertyType: string;
-    villa: string;
-    apartment: string;
-    houseType: string;
-    studio: string;
-    rooms: string;
-    bathrooms: string;
-    areaSqm: string;
-    landType: string;
-    residential: string;
-    commercial: string;
-    agricultural: string;
-    industrial: string;
-    locationDetails: string;
-    name: string;
-    mobile: string;
-    contactEmail: string;
-    description: string;
-    descriptionOther: string;
-    images: string;
-    pasteImageUrl: string;
-    addUrl: string;
-    uploadHint: string;
-    submit: string;
-    update: string;
-    cancelEdit: string;
-    validationBase: string;
-    validationCarFields: string;
-    validationHouseFields: string;
-    validationLandFields: string;
-    validationOtherFields: string;
-    postingAsGuest: string;
-    adminApproval: string;
+    listingType: string; title: string; city: string; price: string;
+    sellRent: string; forSale: string; forRent: string; wanted: string;
+    carName: string; model: string; year: string; mileageKm: string;
+    condition: string; conditionNew: string; conditionUsed: string;
+    fuelType: string; petrol: string; diesel: string; electric: string; hybrid: string;
+    transmission: string; manual: string; automatic: string;
+    propertyType: string; villa: string; apartment: string; houseType: string; studio: string;
+    rooms: string; bathrooms: string; areaSqm: string;
+    landType: string; residential: string; commercial: string; agricultural: string; industrial: string;
+    locationDetails: string; name: string; mobile: string; contactEmail: string;
+    description: string; descriptionOther: string; images: string;
+    pasteImageUrl: string; addUrl: string; uploadHint: string;
+    submit: string; update: string; cancelEdit: string;
+    validationBase: string; validationCarFields: string; validationHouseFields: string;
+    validationLandFields: string; validationOtherFields: string;
+    postingAsGuest: string; adminApproval: string;
+  };
+  listing: {
+    pageTitle: string; pageSubtitle: string;
+    forRent: string; forSale: string; wanted: string; published: string;
+    brand: string; year: string; mileage: string; fuel: string;
+    transmission: string; condition: string; type: string;
+    rooms: string; bathrooms: string; area: string; floor: string;
+    landType: string; location: string; description: string;
+    contactSeller: string; sellerOnline: string; sellerOffline: string;
+    chatWithSeller: string; chatTitle: string; chatDesc: string;
+    writeMessage: string; sendMessage: string;
+    chatNotAvailableTitle: string; chatNoAccount: string;
+    chatNoSellerAccount: string; chatOwnListing: string;
+    chatEmailHint: string; createAccountToChat: string; contactViaEmail: string;
+    notFound: string;
+  };
+  dashboard: {
+    title: string; myAds: string; messages: string; favorites: string;
+    noAds: string; noMessages: string; noFavorites: string;
+    edit: string; delete: string; remove: string; deleteConfirm: string;
+    chatOpen: string; chatClosed: string; noMessagesThread: string;
+    you: string; counterpart: string; writeReply: string; sendReply: string;
+    contact: string; read: string; clickToRead: string; threadDesc: string;
+    unreadSingle: string; unreadPlural: string; unreadClick: string;
+    recently: string; noContent: string;
+  };
+  marketplace: {
+    cars: string; houses: string; land: string; other: string; label: string;
+    noListingsCar: string; noListingsHouse: string; noListingsLand: string; noListingsOther: string;
+    viewAll: string; comingSoon: string; comingSoonDesc: string;
+    listingsSuffix: string;
+  };
+  postAd: {
+    successBadge: string; successTitle: string; successDesc: string;
+    successReview: string; postAnother: string; createAccount: string;
   };
 }
 
 const so: Translations = {
   topBar: {
     welcome: "Soo dhawoow",
-    guest: "",
+    guest: "Martida",
   },
   nav: {
     home: "Guriga",
@@ -193,6 +168,96 @@ const so: Translations = {
     validationOtherFields: "Fadlan ku dar sharaxaad xayeysiisyada Kale.",
     postingAsGuest: "Waxaad ku sheegeysaa martida. Samee akoon si aad ugu raadiso xayeysiisyadaada.",
     adminApproval: "Xayeysiiskani wuxuu la baahan yahay ansixinta maamulka ka hor inta aan la daabicin.",
+  },
+  listing: {
+    pageTitle: "Faahfaahinta Xayeysiiska",
+    pageSubtitle: "Eeg macluumaadka xayeysiiska",
+    forRent: "Kiro",
+    forSale: "Iib",
+    wanted: "Dooneysaa",
+    published: "La daabacay",
+    brand: "Magaca",
+    year: "Sanadka",
+    mileage: "Masaafada",
+    fuel: "Shidaalka",
+    transmission: "Geerka",
+    condition: "Xaaladda",
+    type: "Nooca",
+    rooms: "Qolalka",
+    bathrooms: "Musqusha",
+    area: "Ballaca",
+    floor: "Dabaqada",
+    landType: "Nooca Dhulka",
+    location: "Goobta",
+    description: "Sharaxaad",
+    contactSeller: "Xiriir Gadaha",
+    sellerOnline: "Gadihiisu wuu online yahay",
+    sellerOffline: "Gadihiisu wuu offline yahay",
+    chatWithSeller: "La hadal gadaha",
+    chatTitle: "La hadal gadaha",
+    chatDesc: "Geli farriinta gadaha. Xaaladda waxay is cusboonaysiisaa markay labaduba online yihiin.",
+    writeMessage: "Qor farriintaada...",
+    sendMessage: "Dir Farriinta",
+    chatNotAvailableTitle: "Sheekada ma jirto",
+    chatNoAccount: "Haddaad rabto inaad la xiriirto gadaha, samee akoon oo gal.",
+    chatNoSellerAccount: "Gadahan akoon ma lahan. Sheekada markaa la heli kari waayo.",
+    chatOwnListing: "Kani waa xayeysiiskaaga. Iskuma soo dir farriimo.",
+    chatEmailHint: "Waxaad kula xiriiri kartaa iimaylka adiga oo isticmaalaya badhanka hoose.",
+    createAccountToChat: "Samee akoon si aad ula xiriirto",
+    contactViaEmail: "Kula xiriir iimaylka",
+    notFound: "Xayeysiiska lama helin.",
+  },
+  dashboard: {
+    title: "Diiwaanka",
+    myAds: "Xayeysiisyadayda",
+    messages: "Farriimaha",
+    favorites: "La Jecel yahay",
+    noAds: "Xayeysiis ma jiraan. Samee xayeysiiskaaga koowaad.",
+    noMessages: "Farriimo ma jiraan weli",
+    noFavorites: "La jecel yahay ma jiraan weli",
+    edit: "Wax ka beddel",
+    delete: "Tirtir",
+    remove: "Ka saar",
+    deleteConfirm: "Ma hubtaa inaad tirtireyso xayeysiiskaan?",
+    chatOpen: "Sheekada waa furan tahay",
+    chatClosed: "Sheekada waa xidhan tahay",
+    noMessagesThread: "Farriimo kuma jiraan xaaladdan weli.",
+    you: "Adiga",
+    counterpart: "Xubinta kale",
+    writeReply: "Qor jawaab...",
+    sendReply: "Ka jawaab sheekada",
+    contact: "Xiriir",
+    read: "La Akhriyay",
+    clickToRead: "Guji si aad u akhrido oo u jawaabto",
+    threadDesc: "Akhri farriimta oo si toos ah u jawaab. Xaaladda waxay is cusboonaysiisaa markay labaduba online yihiin.",
+    unreadSingle: "wadahadal aan la akhrin",
+    unreadPlural: "wadahadallo aan la akhrin",
+    unreadClick: "Guji si aad u akhrido.",
+    recently: "Dhawaan",
+    noContent: "(Farriimo la'aan)",
+  },
+  marketplace: {
+    cars: "Baabuurta",
+    houses: "Guryaha",
+    land: "Dhulka",
+    other: "Kale",
+    label: "Suuqa",
+    noListingsCar: "Xayeysiis baabuur oo la ansixiyay lama helin",
+    noListingsHouse: "Xayeysiis guri oo la ansixiyay lama helin",
+    noListingsLand: "Xayeysiis dhul oo la ansixiyay lama helin",
+    noListingsOther: "Xayeysiis kale oo la ansixiyay lama helin",
+    viewAll: "Dhamaan Eeg",
+    comingSoon: "Dhawaan",
+    comingSoonDesc: "Qaybtan waxay tusi doontaa xayeysiisyo badan oo la ansixiyay.",
+    listingsSuffix: "Xayeysiisyada",
+  },
+  postAd: {
+    successBadge: "Sugaya Dib u eegis",
+    successTitle: "Xayeysiiska Loo Diray Dib u Eegis",
+    successDesc: "Mahadsanid. Xayeysiiskaaga si guul ah ayaa loo gudbiyey waxayna sugaysaa ansixinta maamulka. Wuxuu muuqan doonaa dadweynaha ka dib ansixinta.",
+    successReview: "Waqtiga dib u eegista: caadi ahaan 24 saac gudahood.",
+    postAnother: "Geli Xayeysiis Kale",
+    createAccount: "Samee Akoon si aad u Raadiso Xayeysiisyada",
   },
 };
 

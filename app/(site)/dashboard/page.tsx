@@ -23,6 +23,7 @@ import Link from "next/link";
 import { createPageUrl } from "@/utils";
 import { useFavoriteListings, useFavorites } from "@/lib/useFavorites";
 import { toast } from "sonner";
+import { useLanguage } from "@/lib/LanguageContext";
 
 type EditableAd = {
   id: number;
@@ -116,6 +117,8 @@ function RelativeTime({ date }: { date?: string | null }) {
 }
 
 export default function Dashboard() {
+  const { t } = useLanguage();
+  const d = t.dashboard;
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("ads");
   const [editingAd, setEditingAd] = useState<EditableAd | null>(null);
@@ -655,7 +658,7 @@ export default function Dashboard() {
     }
 
     if (!threadDraft.trim()) {
-      toast.error("Skriv ett meddelande först.");
+      toast.error(d.writeReply);
       return;
     }
 
@@ -699,18 +702,18 @@ export default function Dashboard() {
       }
 
       setThreadDraft("");
-      toast.success("Svar skickat.");
+      toast.success(d.sendReply);
       queryClient.invalidateQueries({ queryKey: ["seller-inbox", userId, userEmail] });
       queryClient.invalidateQueries({ queryKey: threadQueryKey });
     } catch (error: any) {
-      toast.error(error?.message || "Kunde inte skicka svaret.");
+      toast.error(error?.message || d.sendReply);
     } finally {
       setThreadSending(false);
     }
   };
 
   const deleteAd = async (id: number) => {
-    const confirmed = window.confirm("Delete this ad?");
+    const confirmed = window.confirm(d.deleteConfirm);
     if (!confirmed) {
       return;
     }
@@ -737,9 +740,9 @@ export default function Dashboard() {
           <LayoutDashboard className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-[var(--text-primary)]">Dashboard</h1>
+          <h1 className="text-3xl font-black text-[var(--text-primary)]">{d.title}</h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Welcome{profile?.full_name ? `, ${profile.full_name}` : authUser?.email ? `, ${authUser.email}` : ""}
+            {t.topBar.welcome}{profile?.full_name ? `, ${profile.full_name}` : authUser?.email ? `, ${authUser.email}` : ""}
           </p>
           {unreadConversationsCount > 0 && activeTab !== "messages" && (
             <button
@@ -748,7 +751,7 @@ export default function Dashboard() {
               className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
             >
               <Mail className="w-3.5 h-3.5" />
-              Du har {unreadConversationsCount} oläst{unreadConversationsCount === 1 ? "" : "a"} konversation{unreadConversationsCount === 1 ? "" : "er"}. Klicka för att läsa.
+              {unreadConversationsCount} {unreadConversationsCount === 1 ? d.unreadSingle : d.unreadPlural}. {d.unreadClick}
             </button>
           )}
         </div>
@@ -758,13 +761,13 @@ export default function Dashboard() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 min-w-0">
           <TabsList className="bg-[var(--bg-secondary)]">
             <TabsTrigger value="ads" className="gap-2">
-              My Ads
+              {d.myAds}
               <span className="inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border)]">
                 {myAds.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="messages" className="gap-2">
-              Messages
+              {d.messages}
               <span
                 className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold border ${unreadConversationsCount > 0
                   ? "bg-amber-500 text-white border-amber-500"
@@ -775,7 +778,7 @@ export default function Dashboard() {
               </span>
             </TabsTrigger>
             <TabsTrigger value="favorites" className="gap-2">
-              Favorites
+              {d.favorites}
               <span className="inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border)]">
                 {favoritesCount}
               </span>
@@ -788,7 +791,7 @@ export default function Dashboard() {
                 <Loader2 className="w-6 h-6 animate-spin text-[var(--text-secondary)]" />
               </div>
             ) : myAds.length === 0 ? (
-              <div className="text-center py-12 text-[var(--text-secondary)]">No ads yet. Create your first listing.</div>
+              <div className="text-center py-12 text-[var(--text-secondary)]">{d.noAds}</div>
             ) : (
               <div className="space-y-3">
                 {myAds.map((item: any) => {
@@ -818,11 +821,11 @@ export default function Dashboard() {
                       <div className="flex items-center gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={() => startEdit(item as EditableAd)}>
                           <Edit2 className="w-4 h-4 mr-2" />
-                          Edit
+                          {d.edit}
                         </Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => deleteAd(item.id)}>
                           <Trash2 className="w-4 h-4 mr-2" />
-                          Delete
+                          {d.delete}
                         </Button>
                       </div>
                     </div>
@@ -851,7 +854,7 @@ export default function Dashboard() {
             {conversationSummaries.length === 0 ? (
               <div className="text-center py-16 text-[var(--text-secondary)]">
                 <MessageCircle className="w-12 h-12 mx-auto opacity-30 mb-3" />
-                <p>No messages yet</p>
+                <p>{d.noMessages}</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -869,19 +872,19 @@ export default function Dashboard() {
                       <span className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.latestCreatedAt} /></span>
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-3">
-                      <p className="text-xs text-[var(--text-secondary)] truncate">Kontakt: {item.counterpartEmail}</p>
+                      <p className="text-xs text-[var(--text-secondary)] truncate">{d.contact}: {item.counterpartEmail}</p>
                     </div>
                     <p className="text-sm mt-2 text-[var(--text-primary)] whitespace-pre-wrap">
                       {item.latestMessagePreview || "(No message content)"}
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold text-amber-700">Klicka för att läsa och svara</p>
+                      <p className="text-xs font-semibold text-amber-700">{d.clickToRead}</p>
                       {item.unreadCount > 0 ? (
                         <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                          {item.unreadCount} oläst
+                          {item.unreadCount}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-semibold text-emerald-700">Läst</span>
+                        <span className="text-[11px] font-semibold text-emerald-700">{d.read}</span>
                       )}
                     </div>
                   </button>
@@ -898,7 +901,7 @@ export default function Dashboard() {
             ) : favoriteListings.length === 0 ? (
               <div className="text-center py-16 text-[var(--text-secondary)]">
                 <Star className="w-12 h-12 mx-auto opacity-30 mb-3" />
-                <p>No favorites yet</p>
+                <p>{d.noFavorites}</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -948,7 +951,7 @@ export default function Dashboard() {
                         onClick={() => toggleFavorite(item.id, category)}
                       >
                         <Heart className="w-4 h-4 mr-2 fill-red-500 text-red-500" />
-                        Remove
+                        {d.remove}
                       </Button>
                     </div>
                   );
@@ -966,17 +969,15 @@ export default function Dashboard() {
       <Dialog open={!!threadTarget} onOpenChange={(open) => !open && setThreadTarget(null)}>
         <DialogContent className="max-w-[95vw] sm:max-w-2xl sm:max-h-[90vh] max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader className="shrink-0">
-            <DialogTitle>{threadTarget?.listingTitle || "Meddelande"}</DialogTitle>
-            <DialogDescription>
-              Läs meddelandet och svara direkt. Tråden uppdateras automatiskt när båda är online.
-            </DialogDescription>
+            <DialogTitle>{threadTarget?.listingTitle || d.messages}</DialogTitle>
+            <DialogDescription>{d.threadDesc}</DialogDescription>
             <div className="mt-1 flex items-center gap-2 text-xs">
               <span
                 className={`h-2 w-2 rounded-full ${counterpartOnline ? "bg-emerald-500" : "bg-slate-400"}`}
                 aria-hidden="true"
               />
               <span className="text-[var(--text-secondary)]">
-                {counterpartOnline ? "Chaten is Open" : "Chanten is close"}
+                {counterpartOnline ? d.chatOpen : d.chatClosed}
               </span>
               {/* <span className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)]/70">
                 {threadConnectionStatus === "connected"
@@ -990,7 +991,7 @@ export default function Dashboard() {
 
           <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
             {threadMessages.length === 0 ? (
-              <div className="text-sm text-[var(--text-secondary)]">Inga meddelanden i den här tråden ännu.</div>
+              <div className="text-sm text-[var(--text-secondary)]">{d.noMessagesThread}</div>
             ) : (
               threadMessages.map((item: any) => {
                 const isMine = item.sender_email && userEmail && item.sender_email.toLowerCase() === userEmail.toLowerCase();
@@ -1000,10 +1001,10 @@ export default function Dashboard() {
                     className={`max-w-[85%] rounded-2xl border px-4 py-3 ${isMine ? "ml-auto border-amber-200 bg-amber-50" : "border-[var(--border)] bg-[var(--bg-card)]"}`}
                   >
                     <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                      {isMine ? "Du" : item.sender_email || "Motpart"}
+                      {isMine ? d.you : item.sender_email || d.counterpart}
                     </p>
                     <p className="text-sm whitespace-pre-wrap text-[var(--text-primary)]">
-                      {item.message_preview || "(No message content)"}
+                      {item.message_preview || d.noContent}
                     </p>
                   </div>
                 );
@@ -1014,7 +1015,7 @@ export default function Dashboard() {
 
           <div className="space-y-3 border-t border-[var(--border)] pt-4">
             <Textarea
-              placeholder="Skriv ett svar..."
+              placeholder={d.writeReply}
               value={threadDraft}
               onChange={(e) => setThreadDraft(e.target.value)}
               rows={4}
@@ -1026,7 +1027,7 @@ export default function Dashboard() {
               className="w-full bg-amber-500 hover:bg-amber-600 text-white"
             >
               {threadSending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
-              Svara i chatten
+              {d.sendReply}
             </Button>
           </div>
         </DialogContent>
