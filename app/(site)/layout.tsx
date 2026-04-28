@@ -210,19 +210,19 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                   : ""}
               </span>
               <div className="flex items-center gap-4">
-                {/* Language toggle */}
+                {/* Language toggle – desktop only */}
                 <button
                   onClick={() => setLang(otherLang)}
-                  className="flex items-center gap-1 hover:text-[var(--accent)] transition-colors font-semibold tracking-wide uppercase text-[11px]"
+                  className="hidden lg:flex items-center gap-1 hover:text-[var(--accent)] transition-colors font-semibold tracking-wide uppercase text-[11px]"
                   title={otherLang === "en" ? "Switch to English" : "U beddel Soomaali"}
                 >
                   {otherLang.toUpperCase()}
                 </button>
 
-                {/* Dark mode toggle */}
+                {/* Dark mode toggle – desktop only */}
                 <button
                   onClick={() => setDarkMode(!darkMode)}
-                  className="hover:text-[var(--accent)] transition-colors"
+                  className="hidden lg:block hover:text-[var(--accent)] transition-colors"
                 >
                   {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                 </button>
@@ -401,6 +401,25 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                       </Link>
                     )
                   )}
+
+                  {/* Language & dark mode toggles */}
+                  <div className="border-t border-[var(--border)] mt-2 pt-3 flex items-center gap-3 px-3">
+                    <button
+                      onClick={() => setLang(otherLang)}
+                      className="flex items-center gap-2 flex-1 py-2.5 text-sm font-semibold rounded-lg hover:bg-[var(--bg-secondary)] transition-colors"
+                    >
+                      {otherLang.toUpperCase() === "EN" ? "Switch to English" : "U beddel Soomaali"}
+                      <span className="ml-auto text-xs uppercase tracking-wide text-amber-600 font-bold">
+                        {otherLang.toUpperCase()}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => setDarkMode(!darkMode)}
+                      className="p-2.5 rounded-lg hover:bg-[var(--bg-secondary)] transition-colors"
+                    >
+                      {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
