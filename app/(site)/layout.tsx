@@ -205,8 +205,8 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
               <span suppressHydrationWarning>
                 {mounted
                   ? new Date().toLocaleDateString("en-US", {
-                      weekday: "long", year: "numeric", month: "long", day: "numeric",
-                    })
+                    weekday: "long", year: "numeric", month: "long", day: "numeric",
+                  })
                   : ""}
               </span>
               <div className="flex items-center gap-4">
@@ -229,8 +229,8 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
 
                 <span>
                   {t.topBar.welcome},{" "}
-                  {profile?.full_name || user?.email || t.topBar.guest}
-                  {profile?.role && ` (${profile.role})`}
+                  {profile?.full_name ? profile.full_name : t.topBar.guest}
+                  {/*  {profile?.role && ` (${profile.role})`} */}
                 </span>
               </div>
             </div>
@@ -274,11 +274,10 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                       <Link
                         key={item.page}
                         href={createPageUrl(item.page!)}
-                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                          isActive(item.page!)
-                            ? "text-amber-600 bg-amber-50 dark:bg-amber-500/10"
-                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                        }`}
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${isActive(item.page!)
+                          ? "text-amber-600 bg-amber-50 dark:bg-amber-500/10"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                          }`}
                       >
                         <item.icon className="w-4 h-4" />
                         {item.label}
@@ -390,11 +389,10 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                         key={item.page}
                         href={createPageUrl(item.page!)}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-2 px-3 py-2.5 text-sm rounded-lg transition-colors ${
-                          isActive(item.page!)
-                            ? "bg-amber-50 text-amber-600"
-                            : "hover:bg-[var(--bg-secondary)]"
-                        }`}
+                        className={`flex items-center gap-2 px-3 py-2.5 text-sm rounded-lg transition-colors ${isActive(item.page!)
+                          ? "bg-amber-50 text-amber-600"
+                          : "hover:bg-[var(--bg-secondary)]"
+                          }`}
                       >
                         <item.icon className="w-4 h-4" />
                         {item.label}
