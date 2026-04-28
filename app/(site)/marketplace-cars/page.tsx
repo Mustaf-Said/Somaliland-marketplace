@@ -30,7 +30,7 @@ export default function MarketplaceCars() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, details, city, price, created_at")
+        .select("id, title, listing_type, details, city, price, created_at,")
         .eq("status", "approved")
         .eq("category", "car")
         .order("created_at", { ascending: false });

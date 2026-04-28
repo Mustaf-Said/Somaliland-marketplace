@@ -355,7 +355,8 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
         mileage_km: Number(data.mileage) || null,
         condition: data.condition || "used",
         fuel_type: data.fuel_type || null,
-        transmission: data.transmission || null
+        transmission: data.transmission || null,
+        description: description || null
       };
     }
     if (type === "house") {
@@ -365,7 +366,8 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
         rooms: Number(data.rooms) || null,
         bathrooms: Number(data.bathrooms) || null,
         area_sqm: Number(data.area_sqm) || null,
-        address: data.address || null
+        address: data.address || null,
+        description: description || null
       };
     }
     if (type === "land") {
@@ -373,14 +375,16 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
         ...details,
         land_type: data.land_type || "residential",
         area_sqm: Number(data.area_sqm) || null,
-        location_details: data.location_details || null
+        location_details: data.location_details || null,
+        description: description || null
       };
     }
     if (type === "other") {
       details = {
         ...details,
         condition: data.condition || "used",
-        item_details: data.description || null
+        item_details: data.description || null,
+        description: description || null
       };
     }
 
