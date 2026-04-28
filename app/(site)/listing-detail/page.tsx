@@ -53,7 +53,7 @@ function ListingDetailContent() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, category, details, city, price, user_id")
+        .select("id, title, listing_type, category, details, city, price, user_id, created_at")
         .eq("id", Number(id))
         .eq("status", "approved")
         .single();
@@ -105,7 +105,8 @@ function ListingDetailContent() {
         area_sqm: details.area_sqm,
         floor: details.floor,
         land_type: details.land_type,
-        location_details: details.location_details
+        location_details: details.location_details,
+        created_at: data.created_at ?? null
       };
     }
   });
@@ -268,11 +269,17 @@ function ListingDetailContent() {
               </>
             )}
             <div className="absolute top-4 left-4">
-              <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : "bg-emerald-500"} text-white border-0 font-bold`}>
-                {listing.listing_type === "rent" ? "For Rent" : "For Sale"}
+              <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : listing.listing_type === "wanted" ? "bg-blue-500" : "bg-emerald-500"} text-white border-0 font-bold`}>
+                {listing.listing_type === "rent" ? "For Rent" : listing.listing_type === "wanted" ? "Wanted" : "For Sale"}
               </Badge>
             </div>
           </div>
+
+          {listing.created_at && (
+            <p className="text-xs text-[var(--text-secondary)] mt-2">
+              Publicerad: {new Date(listing.created_at).toLocaleDateString("sv-SE", { year: "numeric", month: "long", day: "numeric" })}
+            </p>
+          )}
 
           <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border)] p-6">
             <div className="flex items-start justify-between mb-4">

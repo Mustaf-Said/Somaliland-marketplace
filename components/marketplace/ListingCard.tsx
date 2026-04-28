@@ -15,6 +15,7 @@ type ListingCardProps = {
 };
 
 export default function ListingCard({ listing, type, index, isFavorite, onToggleFavorite }: ListingCardProps) {
+  console.log("ListingCard listing:", listing);
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -37,8 +38,8 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute top-3 left-3 flex gap-2">
-            <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : "bg-emerald-500"} text-white border-0 text-[10px] font-bold uppercase`}>
-              {listing.listing_type === "rent" ? "For Rent" : "For Sale"}
+            <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : listing.listing_type === "wanted" ? "bg-blue-500" : "bg-emerald-500"} text-white border-0 text-[10px] font-bold uppercase`}>
+              {listing.listing_type === "rent" ? "For Rent" : listing.listing_type === "wanted" ? "Wanted" : "For Sale"}
             </Badge>
             {listing.is_featured && (
               <Badge className="bg-amber-500 text-white border-0 text-[10px] font-bold uppercase">Featured</Badge>
@@ -95,9 +96,16 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
           )}
         </div>
 
-        <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-          <MapPin className="w-3 h-3" />
-          {listing.city}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+            <MapPin className="w-3 h-3" />
+            {listing.city}
+          </div>
+          {listing.created_at && (
+            <span className="text-[10px] text-[var(--text-secondary)]">
+              {new Date(listing.created_at).toLocaleDateString("sv-SE", { month: "short", day: "numeric" })}
+            </span>
+          )}
         </div>
       </div>
     </motion.div>

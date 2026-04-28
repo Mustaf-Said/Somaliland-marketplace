@@ -19,6 +19,7 @@ type Listing = {
   rooms?: number | null;
   area_sqm?: number | null;
   is_featured?: boolean;
+  created_at?: string | null;
 };
 
 export default function MarketplaceHouses() {
@@ -34,7 +35,7 @@ export default function MarketplaceHouses() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, details, city, price")
+        .select("id, title, listing_type, details, city, price, created_at")
         .eq("status", "approved")
         .eq("category", "house")
         .order("created_at", { ascending: false });
@@ -64,7 +65,8 @@ export default function MarketplaceHouses() {
           property_type: details.property_type || null,
           rooms: Number(details.rooms) || null,
           area_sqm: Number(details.area_sqm) || null,
-          is_featured: details.is_featured || false
+          is_featured: details.is_featured || false,
+          created_at: row.created_at ?? null
         } as Listing;
       });
     },

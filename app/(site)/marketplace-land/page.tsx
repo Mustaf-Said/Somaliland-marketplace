@@ -18,6 +18,7 @@ type Listing = {
   land_type?: string | null;
   area_sqm?: number | null;
   is_featured?: boolean;
+  created_at?: string | null;
 };
 
 export default function MarketplaceLand() {
@@ -33,7 +34,7 @@ export default function MarketplaceLand() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, details, city, price")
+        .select("id, title, listing_type, details, city, price, created_at")
         .eq("status", "approved")
         .eq("category", "land")
         .order("created_at", { ascending: false });
@@ -62,7 +63,8 @@ export default function MarketplaceLand() {
           images,
           land_type: details.land_type || null,
           area_sqm: Number(details.area_sqm) || null,
-          is_featured: details.is_featured || false
+          is_featured: details.is_featured || false,
+          created_at: row.created_at ?? null
         } as Listing;
       });
     },

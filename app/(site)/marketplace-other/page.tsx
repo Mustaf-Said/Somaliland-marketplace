@@ -17,6 +17,7 @@ type Listing = {
   images?: string[];
   condition?: string | null;
   is_featured?: boolean;
+  created_at?: string | null;
 };
 
 export default function MarketplaceOther() {
@@ -32,7 +33,7 @@ export default function MarketplaceOther() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, details, city, price")
+        .select("id, title, listing_type, details, city, price, created_at")
         .eq("status", "approved")
         .eq("category", "other")
         .order("created_at", { ascending: false });
@@ -60,7 +61,8 @@ export default function MarketplaceOther() {
           city,
           images,
           condition: details.condition || null,
-          is_featured: details.is_featured || false
+          is_featured: details.is_featured || false,
+          created_at: row.created_at ?? null
         } as Listing;
       });
     },
