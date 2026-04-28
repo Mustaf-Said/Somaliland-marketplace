@@ -53,7 +53,7 @@ function ListingDetailContent() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, title, listing_type, category, details, city, price, user_id, created_at")
+        .select("id, title, listing_type, category, details, city, price, user_id, created_at, content")
         .eq("id", Number(id))
         .eq("status", "approved")
         .single();
@@ -88,7 +88,7 @@ function ListingDetailContent() {
         currency: details.currency || "$",
         city,
         address: details.address || "",
-        description: details.description || details.content || "",
+        description: details.description || details.item_details || details.content || data.content || "",
         contact_name: details.contact_name || details.seller_name || "",
         contact_phone: details.contact_phone || "",
         contact_email: details.contact_email || "",
