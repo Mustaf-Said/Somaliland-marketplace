@@ -25,13 +25,14 @@ type ListingItem = {
   property_type?: string | null;
   land_type?: string | null;
   is_featured?: boolean;
+  created_at?: string | null;
 };
 
 async function getApprovedListings(category: AnnouncementCategory, limit = 6): Promise<ListingItem[]> {
   const supabaseServer = getSupabaseServer();
   const { data, error } = await supabaseServer
     .from("announcements")
-    .select("id, title, listing_type, details, city, price")
+    .select("id, title, listing_type, details, city, price, created_at")
     .eq("status", "approved")
     .eq("category", category)
     .order("created_at", { ascending: false })
@@ -64,6 +65,7 @@ async function getApprovedListings(category: AnnouncementCategory, limit = 6): P
     return {
       id: row.id,
       title: row.title,
+      created_at: row.created_at ?? null,
       listing_type: row.listing_type || details.listing_type || "sell",
       price: Number(details.price ?? row.price ?? 0) || 0,
       currency: details.currency || "$",
