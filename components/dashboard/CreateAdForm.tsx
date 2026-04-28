@@ -410,6 +410,8 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       console.error("Failed to submit ad", error, message);
       if (message.includes("category_check") && type === "other") {
         toast.error("Database does not allow category 'other' yet. Run fix_announcements_category_check.sql in Supabase SQL Editor.");
+      } else if (message.includes("listing_type_check")) {
+        toast.error("Database does not allow this listing type yet. Run fix_listing_type_wanted.sql in Supabase SQL Editor.");
       } else if (message.includes("announcements_user_id_fkey") || message.includes("23503")) {
         toast.error("Account profile relation failed. If you are signed in, sign out and sign in again, then retry.");
       } else {
