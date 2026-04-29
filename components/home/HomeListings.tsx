@@ -58,7 +58,7 @@ export default function HomeListings({ sections }: { sections: Section[] }) {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <div className="w-1 h-8 rounded-full bg-orange-500" />
-              <h2 className="text-2xl font-black text-[var(--text-primary)]">
+              <h2 className="text-2xl font-black text-orange-400 text-[var(--text-primary)]">
                 {t.marketplace[section.titleKey]} {t.marketplace.listingsSuffix}
               </h2>
             </div>

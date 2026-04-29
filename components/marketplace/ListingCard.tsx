@@ -5,6 +5,7 @@ import { createPageUrl } from "@/utils";
 import { MapPin, Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/lib/LanguageContext";
 
 type ListingCardProps = {
   listing: any;
@@ -15,6 +16,7 @@ type ListingCardProps = {
 };
 
 export default function ListingCard({ listing, type, index, isFavorite, onToggleFavorite }: ListingCardProps) {
+  const { t } = useLanguage();
   /*  console.log("ListingCard listing:", listing); */
   return (
     <motion.div
@@ -39,7 +41,7 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
           />
           <div className="absolute top-3 left-3 flex gap-2">
             <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : listing.listing_type === "wanted" ? "bg-blue-500" : "bg-emerald-500"} text-white border-0 text-[10px] font-bold uppercase`}>
-              {listing.listing_type === "rent" ? "For Rent" : listing.listing_type === "wanted" ? "Wanted" : "For Sale"}
+              {listing.listing_type === "rent" ? t.listing.forRent : listing.listing_type === "wanted" ? t.listing.wanted : t.listing.forSale}
             </Badge>
             {listing.is_featured && (
               <Badge className="bg-amber-500 text-white border-0 text-[10px] font-bold uppercase">Featured</Badge>
