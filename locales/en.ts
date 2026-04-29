@@ -6,6 +6,14 @@ const en: Translations = {
     welcome: "Welcome",
     guest: "Guest",
   },
+  home: {
+    searchPlaceholder: "Search cars, houses, land, and more...",
+    scrollHint: "↓ Or scroll down to browse all listings",
+    noResults: "No listings found for",
+    noResultsHint: "Try a different keyword or scroll down to browse",
+    resultsFor: "result(s) for",
+    tabAll: "All",
+  },
   nav: {
     home: "Home",
     weather: "Weather",

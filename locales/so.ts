@@ -2,6 +2,14 @@
 
 export interface Translations {
   topBar: { welcome: string; guest: string };
+  home: {
+    searchPlaceholder: string;
+    scrollHint: string;
+    noResults: string;
+    noResultsHint: string;
+    resultsFor: string;
+    tabAll: string;
+  };
   nav: {
     home: string; weather: string; postAd: string;
     marketplace: string; marketplaceCars: string; marketplaceHouses: string;
@@ -74,6 +82,14 @@ const so: Translations = {
   topBar: {
     welcome: "Soo dhawoow",
     guest: "Marti",
+  },
+  home: {
+    searchPlaceholder: "Raadi baabuurta, guraha, dhulka, iyo wax badan...",
+    scrollHint: "↓ Ama hoos u duuli si aad u aragto dhammaan xayeysiisyada",
+    noResults: "Xayeysiis lama helin",
+    noResultsHint: "Isku day eray kale ama hoos u duuli si aad u baadho",
+    resultsFor: "natiijo ah",
+    tabAll: "Dhammaan",
   },
   nav: {
     home: "Boga Hore",

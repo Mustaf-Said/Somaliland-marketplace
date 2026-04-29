@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Search, X, Loader2 } from "lucide-react";
 import { supabase } from "@/api/supabaseClient";
 import ListingCard from "@/components/marketplace/ListingCard";
+import { useLanguage } from "@/lib/LanguageContext";
 
 type SearchResult = {
   id: number;
@@ -24,15 +25,16 @@ type SearchResult = {
   is_featured?: boolean;
 };
 
-const CATEGORY_TABS = [
-  { key: "all", label: "All" },
-  { key: "car", label: "Cars" },
-  { key: "house", label: "Houses" },
-  { key: "land", label: "Land" },
-  { key: "other", label: "Other" },
-] as const;
-
 export default function HomeSearchSection() {
+  const { t } = useLanguage();
+
+  const CATEGORY_TABS = [
+    { key: "all", label: t.home.tabAll },
+    { key: "car", label: t.marketplace.cars },
+    { key: "house", label: t.marketplace.houses },
+    { key: "land", label: t.marketplace.land },
+    { key: "other", label: t.marketplace.other },
+  ] as const;
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -134,7 +136,7 @@ export default function HomeSearchSection() {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search cars, houses, land, and more..."
+            placeholder={t.home.searchPlaceholder}
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
           />
           {isSearchActive && (
@@ -168,7 +170,7 @@ export default function HomeSearchSection() {
       {/* Hint when search is empty */}
       {!isSearchActive && (
         <p className="text-center text-xs text-[var(--text-secondary)] mt-2 select-none">
-          ↓ Or scroll down to browse all listings
+          {t.home.scrollHint}
         </p>
       )}
 
@@ -182,14 +184,14 @@ export default function HomeSearchSection() {
           ) : results.length === 0 ? (
             <div className="text-center py-14 text-[var(--text-secondary)]">
               <Search className="w-10 h-10 mx-auto opacity-25 mb-3" />
-              <p className="font-semibold text-[var(--text-primary)]">No listings found for &ldquo;{query}&rdquo;</p>
-              <p className="text-sm mt-1">Try a different keyword or scroll down to browse</p>
+              <p className="font-semibold text-[var(--text-primary)]">{t.home.noResults} &ldquo;{query}&rdquo;</p>
+              <p className="text-sm mt-1">{t.home.noResultsHint}</p>
             </div>
           ) : (
             <>
               <p className="text-sm text-[var(--text-secondary)] mb-4">
                 <span className="font-semibold text-[var(--text-primary)]">{results.length}</span>{" "}
-                result{results.length !== 1 ? "s" : ""} for &ldquo;
+                {t.home.resultsFor} &ldquo;
                 <span className="font-semibold text-[var(--text-primary)]">{query}</span>&rdquo;
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
