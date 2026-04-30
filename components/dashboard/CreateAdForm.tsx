@@ -304,6 +304,10 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       if (!String(data.location_details || "").trim()) errs.location_details = "Location details is required";
     }
 
+    const email = String(data.contact_email || "").trim();
+    if (!email) errs.contact_email = "Contact email is required";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.contact_email = "Enter a valid email address";
+
     return errs;
   };
 
@@ -658,7 +662,11 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
 
         <div><Label>{f.name}</Label><Input value={data.contact_name || ""} onChange={(e) => set("contact_name", e.target.value)} /></div>
         <div><Label>{f.mobile}</Label><Input value={data.contact_phone || ""} onChange={(e) => set("contact_phone", e.target.value)} /></div>
-        <div><Label>{f.contactEmail}</Label><Input value={data.contact_email || ""} onChange={(e) => set("contact_email", e.target.value)} /></div>
+        <div>
+          <Label>{f.contactEmail} <span className="text-red-500">*</span></Label>
+          <Input type="email" value={data.contact_email || ""} onChange={(e) => set("contact_email", e.target.value)} className={inputCls("contact_email")} />
+          {err("contact_email")}
+        </div>
       </div>
 
       <div>

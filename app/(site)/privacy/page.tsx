@@ -1,67 +1,56 @@
-import Link from "next/link";
+"use client";
+
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function PrivacyPage() {
+  const { t } = useLanguage();
+  const p = t.privacy;
+
   return (
     <div className="max-w-4xl mx-auto px-6 py-12 text-gray-500">
       <header className="mb-8 border-b border-gray-700 pb-6">
-        {/* <p className="text-sm uppercase tracking-wider text-amber-400 mb-2">Legal</p> */}
-        <h1 className="text-3xl font-bold text-white mb-3">Privacy Policy</h1>
-        <p className="text-sm text-gray-400 max-w-2xl">
-          We explain what data we collect, how we use it, and how we protect your information when you use Sahal.
-        </p>
-        {/*  <Link href="/" className="inline-block mt-4 text-sm text-amber-400 hover:text-amber-300 transition-colors">
-          Back to Home
-        </Link> */}
+        <h1 className="text-3xl font-bold text-white mb-3">{p.title}</h1>
+        <p className="text-sm text-gray-400 max-w-2xl">{p.subtitle}</p>
       </header>
 
       <div className="space-y-6 leading-relaxed">
-        <p>
-          We value your privacy and are committed to protecting your personal information.
-        </p>
+        <p>{p.intro}</p>
 
         <section>
-          <h2 className="text-xl font-semibold text-white mb-2">Information We Collect</h2>
+          <h2 className="text-xl font-semibold text-white mb-2">{p.collectTitle}</h2>
           <ul className="list-disc pl-5 space-y-1">
-            <li>Name, email, and contact details</li>
-            <li>Account and listing information</li>
-            <li>Usage data to improve our services</li>
+            <li>{p.collectItem1}</li>
+            <li>{p.collectItem2}</li>
+            <li>{p.collectItem3}</li>
           </ul>
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-white mb-2">How We Use Your Information</h2>
+          <h2 className="text-xl font-semibold text-white mb-2">{p.useTitle}</h2>
           <ul className="list-disc pl-5 space-y-1">
-            <li>To provide and improve our platform</li>
-            <li>To communicate with you</li>
-            <li>To ensure safety and prevent fraud</li>
+            <li>{p.useItem1}</li>
+            <li>{p.useItem2}</li>
+            <li>{p.useItem3}</li>
           </ul>
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-white mb-2">Data Sharing</h2>
-          <p>
-            We do not sell your personal data to third parties.
-          </p>
+          <h2 className="text-xl font-semibold text-white mb-2">{p.sharingTitle}</h2>
+          <p>{p.sharingDesc}</p>
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-white mb-2">Security</h2>
-          <p>
-            We use industry-standard measures to protect your data.
-          </p>
+          <h2 className="text-xl font-semibold text-white mb-2">{p.securityTitle}</h2>
+          <p>{p.securityDesc}</p>
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-white mb-2">Contact</h2>
-          <p>
-            If you have questions about this policy, contact us through the support channels on the site.
-          </p>
+          <h2 className="text-xl font-semibold text-white mb-2">{p.contactTitle}</h2>
+          <p>{p.contactDesc}</p>
         </section>
 
         <div className="mt-10 p-4 border border-gray-700 rounded-xl bg-gray-900/40 text-sm">
-          <p>
-            By using Sahal, you agree to this Privacy Policy.
-          </p>
+          <p>{p.footerNote}</p>
         </div>
       </div>
     </div>
