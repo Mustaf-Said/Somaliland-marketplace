@@ -102,6 +102,28 @@ export interface Translations {
     contactTitle: string; contactDesc: string;
     footerNote: string;
   };
+  weather: {
+    forecastTitle: string;
+    subtitle: string;
+    now: string; feels: string; humidity: string; wind: string;
+    coverage: string; to: string; days: string; source: string;
+    forecastOnlyNote: string; includesClimate: string;
+    searchPlaceholder: string; searchBtn: string;
+    dataRange: string; forecastOnlyBtn: string; fullYear: string;
+    startWeekOn: string; sunday: string; monday: string;
+    daySun: string; dayMon: string; dayTue: string; dayWed: string;
+    dayThu: string; dayFri: string; daySat: string;
+    monthJan: string; monthFeb: string; monthMar: string; monthApr: string;
+    monthMay: string; monthJun: string; monthJul: string; monthAug: string;
+    monthSep: string; monthOct: string; monthNov: string; monthDec: string;
+    monthFullJan: string; monthFullFeb: string; monthFullMar: string; monthFullApr: string;
+    monthFullMay: string; monthFullJun: string; monthFullJul: string; monthFullAug: string;
+    monthFullSep: string; monthFullOct: string; monthFullNov: string; monthFullDec: string;
+    night: string; projection: string;
+    noData: string;
+    errorLoad: string; errorNotFound: string; errorDidYouMean: string;
+    errorTryAnother: string; errorLocationLoad: string;
+  };
 }
 
 const so: Translations = {
@@ -329,6 +351,67 @@ const so: Translations = {
     changesTitle: "Isbedelada Shuruuda",
     changesDesc: "Waanu cusboonaysiinaa shuruudahan si joogta ah waqti kadib ama hadii sookordhaan wax kasuubsan. Isticmaalka joogtada ah ee barnaamijka macnaheedu waa inaad aqbashay shuruudaha cusboonaysiinta.",
     footerNote: "Markaad isticmaasho Sahal, waxaad ogolaanaysaa inaad raacdo Shuruudahan & Xeerarkan.",
+  },
+  weather: {
+    forecastTitle: "Saadaasha Cimilada",
+    subtitle: "Qiyamku waxay la mid yihiin widjetka maamulka. Unugyada maalinlaha ah waxay muujiyaan heerkulka ugu sarreeya/maalinta iyo ugu hooseeya/habeenka.",
+    now: "Hadda",
+    feels: "Dareemeyso",
+    humidity: "Qoyaan",
+    wind: "Dabayl",
+    coverage: "Xadka",
+    to: "ilaa",
+    days: "maalmood",
+    source: "Isha",
+    forecastOnlyNote: "Saadaasha kaliya ayaa la muujinayaa",
+    includesClimate: "Waxaa ku jira qiyaasta billaha dambe",
+    searchPlaceholder: "Raadi magaalo ama dal",
+    searchBtn: "Raadi",
+    dataRange: "Xadka Xogta",
+    forecastOnlyBtn: "Saadaasha Keliya",
+    fullYear: "Sanadka Oo Dhan",
+    startWeekOn: "Bilowga Todobaadka",
+    sunday: "Axad",
+    monday: "Isniin",
+    daySun: "Axd",
+    dayMon: "Isn",
+    dayTue: "Tal",
+    dayWed: "Arb",
+    dayThu: "Kha",
+    dayFri: "Jim",
+    daySat: "Sab",
+    monthJan: "Jan",
+    monthFeb: "Feb",
+    monthMar: "Mar",
+    monthApr: "Abr",
+    monthMay: "May",
+    monthJun: "Jun",
+    monthJul: "Jul",
+    monthAug: "Ogs",
+    monthSep: "Seb",
+    monthOct: "Okt",
+    monthNov: "Nov",
+    monthDec: "Dis",
+    monthFullJan: "Janaayo",
+    monthFullFeb: "Febraayo",
+    monthFullMar: "Maarso",
+    monthFullApr: "Abriil",
+    monthFullMay: "Maayo",
+    monthFullJun: "Juun",
+    monthFullJul: "Julaay",
+    monthFullAug: "Ogosto",
+    monthFullSep: "Sebtembar",
+    monthFullOct: "Oktoobar",
+    monthFullNov: "Noofembar",
+    monthFullDec: "Diseembar",
+    night: "Habeen",
+    projection: "Qiyaas",
+    noData: "Xog lama helin bishaan.",
+    errorLoad: "Saadaasha cimilada lama soo qaadi karin.",
+    errorNotFound: "Magaalo lama helin. Fadlan hubi habka qoritaanka oo dib isku day.",
+    errorDidYouMean: "Magaalo lama helin. Ma ka jeceshahay kuwan?",
+    errorTryAnother: "Magaalada lama heli karin. Isku day magaalo kale.",
+    errorLocationLoad: "Cimilada goobta lama soo qaadi karin.",
   },
   privacy: {
     title: "Xeerka Asturnaanta",

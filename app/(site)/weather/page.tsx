@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Cloud, CloudLightning, CloudRain, CloudSun, Loader2, Moon, Search, Sun } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 type ForecastDay = {
   date: string;
@@ -51,7 +52,6 @@ type GeoPlace = {
   longitude?: number;
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DEFAULT_CITY = "Hargeisa";
 const DEFAULT_COORDS = { lat: 9.56, lon: 44.06 };
 
@@ -59,7 +59,7 @@ function normalizeGeoText(value: string) {
   return value
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9\s,]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -264,6 +264,20 @@ function buildCalendar(days: ForecastDay[], activeMonth: number, weekStart: Week
 
 function WeatherPageContent() {
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
+  const w = t.weather;
+
+  const MONTHS = [
+    w.monthJan, w.monthFeb, w.monthMar, w.monthApr,
+    w.monthMay, w.monthJun, w.monthJul, w.monthAug,
+    w.monthSep, w.monthOct, w.monthNov, w.monthDec,
+  ];
+
+  const MONTHS_FULL = [
+    w.monthFullJan, w.monthFullFeb, w.monthFullMar, w.monthFullApr,
+    w.monthFullMay, w.monthFullJun, w.monthFullJul, w.monthFullAug,
+    w.monthFullSep, w.monthFullOct, w.monthFullNov, w.monthFullDec,
+  ];
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -278,8 +292,8 @@ function WeatherPageContent() {
   const [weekStart, setWeekStart] = useState<WeekStart>("sunday");
 
   const weekdayLabels = weekStart === "sunday"
-    ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    ? [w.daySun, w.dayMon, w.dayTue, w.dayWed, w.dayThu, w.dayFri, w.daySat]
+    : [w.dayMon, w.dayTue, w.dayWed, w.dayThu, w.dayFri, w.daySat, w.daySun];
 
   const visibleDays = useMemo(
     () => (viewMode === "full-year" ? forecastDays : forecastDays.filter((day) => day.source === "forecast")),
@@ -364,7 +378,7 @@ function WeatherPageContent() {
         }
       } catch (initError) {
         console.error(initError);
-        setError("Unable to load weather forecast.");
+        setError(w.errorLoad);
       } finally {
         setLoading(false);
       }
@@ -388,7 +402,7 @@ function WeatherPageContent() {
       if (!location) {
         const suggestions = await fetchLocationSuggestions(query);
         setSearchSuggestions(suggestions);
-        setError(suggestions.length > 0 ? "City not found. Did you mean one of these?" : "City not found. Please check spelling and try again.");
+        setError(suggestions.length > 0 ? w.errorDidYouMean : w.errorNotFound);
         return;
       }
 
@@ -413,7 +427,7 @@ function WeatherPageContent() {
       window.history.replaceState(null, "", `/weather?${params.toString()}`);
     } catch (searchError) {
       console.error(searchError);
-      setError("Could not find that city. Try another one.");
+      setError(w.errorTryAnother);
     } finally {
       setLoading(false);
     }
@@ -447,7 +461,7 @@ function WeatherPageContent() {
       window.history.replaceState(null, "", `/weather?${params.toString()}`);
     } catch (suggestionError) {
       console.error(suggestionError);
-      setError("Unable to load weather for that location.");
+      setError(w.errorLocationLoad);
     } finally {
       setLoading(false);
     }
@@ -479,20 +493,20 @@ function WeatherPageContent() {
       <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-[var(--border)] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-3xl font-black text-[var(--text-primary)]">{city} Weather Forecast</h1>
-            <p className="text-sm text-[var(--text-secondary)] mt-1">Current values match dashboard widget. Daily cells show max/day and min/night.</p>
+            <h1 className="text-3xl font-black text-[var(--text-primary)]">{city} {w.forecastTitle}</h1>
+            <p className="text-sm text-[var(--text-secondary)] mt-1">{w.subtitle}</p>
             {current && (
               <p className="text-sm text-[var(--text-secondary)] mt-1">
-                Now: {current.temperature !== null ? `${Math.round(current.temperature)}°C` : "--"} • Feels {current.feelsLike !== null ? `${Math.round(current.feelsLike)}°C` : "--"} • Humidity {current.humidity !== null ? `${Math.round(current.humidity)}%` : "--"} • Wind {current.wind !== null ? `${Math.round(current.wind)} km/h` : "--"}
+                {w.now}: {current.temperature !== null ? `${Math.round(current.temperature)}°C` : "--"} • {w.feels} {current.feelsLike !== null ? `${Math.round(current.feelsLike)}°C` : "--"} • {w.humidity} {current.humidity !== null ? `${Math.round(current.humidity)}%` : "--"} • {w.wind} {current.wind !== null ? `${Math.round(current.wind)} km/h` : "--"}
               </p>
             )}
             {forecastMeta && (
               <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Coverage: {visibleRange.start || forecastMeta.rangeStart || "--"} to {visibleRange.end || forecastMeta.rangeEnd || "--"} • {visibleRange.count} days • Source: {forecastMeta.provider}
+                {w.coverage}: {visibleRange.start || forecastMeta.rangeStart || "--"} {w.to} {visibleRange.end || forecastMeta.rangeEnd || "--"} • {visibleRange.count} {w.days} • {w.source}: {forecastMeta.provider}
                 {viewMode === "forecast-only"
-                  ? " • Showing forecast window only"
+                  ? ` • ${w.forecastOnlyNote}`
                   : forecastMeta.includesClimateProjection
-                    ? " • Includes late-month climate projection"
+                    ? ` • ${w.includesClimate}`
                     : ""}
               </p>
             )}
@@ -504,7 +518,7 @@ function WeatherPageContent() {
               <input
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search city or country"
+                placeholder={w.searchPlaceholder}
                 className="w-full h-10 rounded-xl border border-[var(--border)] bg-transparent pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-amber-500"
               />
             </div>
@@ -512,7 +526,7 @@ function WeatherPageContent() {
               type="submit"
               className="h-10 px-4 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors"
             >
-              Search
+              {w.searchBtn}
             </button>
           </form>
 
@@ -557,46 +571,46 @@ function WeatherPageContent() {
         </div>
 
         <div className="px-5 py-4 flex items-center justify-between gap-3 flex-wrap border-b border-[var(--border)]">
-          <h2 className="text-4xl font-light text-[var(--text-primary)]">{MONTHS[activeMonth]}</h2>
+          <h2 className="text-4xl font-light text-[var(--text-primary)]">{MONTHS_FULL[activeMonth]}</h2>
 
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-[var(--text-secondary)]">Data Range</span>
+              <span className="text-sm text-[var(--text-secondary)]">{w.dataRange}</span>
               <div className="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
                 <button
                   type="button"
                   onClick={() => handleViewModeChange("forecast-only")}
                   className={`px-3 py-1.5 text-sm ${viewMode === "forecast-only" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
                 >
-                  Forecast Only
+                  {w.forecastOnlyBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleViewModeChange("full-year")}
                   className={`px-3 py-1.5 text-sm border-l border-[var(--border)] ${viewMode === "full-year" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
                 >
-                  Full Year
+                  {w.fullYear}
                 </button>
               </div>
-              <span className="text-xs text-[var(--text-secondary)]">{visibleRange.count} days</span>
+              <span className="text-xs text-[var(--text-secondary)]">{visibleRange.count} {w.days}</span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-sm text-[var(--text-secondary)]">Start Week On</span>
+              <span className="text-sm text-[var(--text-secondary)]">{w.startWeekOn}</span>
               <div className="inline-flex rounded-lg border border-[var(--border)] overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setWeekStart("sunday")}
                   className={`px-3 py-1.5 text-sm ${weekStart === "sunday" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
                 >
-                  Sunday
+                  {w.sunday}
                 </button>
                 <button
                   type="button"
                   onClick={() => setWeekStart("monday")}
                   className={`px-3 py-1.5 text-sm border-l border-[var(--border)] ${weekStart === "monday" ? "bg-[var(--bg-secondary)] font-semibold" : "bg-white"}`}
                 >
-                  Monday
+                  {w.monday}
                 </button>
               </div>
             </div>
@@ -610,12 +624,12 @@ function WeatherPageContent() {
         ) : error ? (
           <div className="py-12 text-center text-[var(--text-secondary)]">{error}</div>
         ) : activeMonthDays.length === 0 ? (
-          <div className="py-12 text-center text-[var(--text-secondary)]">No data available for this month.</div>
+          <div className="py-12 text-center text-[var(--text-secondary)]">{w.noData}</div>
         ) : (
           <>
             <div className="grid grid-cols-7 border-b border-[var(--border)]">
               {weekdayLabels.map((label, index) => {
-                const isWeekend = label === "Sun" || label === "Sat";
+                const isWeekend = weekStart === "sunday" ? index === 0 || index === 6 : index === 5 || index === 6;
                 return (
                   <div
                     key={label + index}
@@ -652,11 +666,11 @@ function WeatherPageContent() {
                       +{cell.day.tempMax !== null ? Math.round(cell.day.tempMax) : "--"}°
                     </div>
                     <div className="text-xl text-[var(--text-secondary)]">
-                      Night +{cell.day.tempMin !== null ? Math.round(cell.day.tempMin) : "--"}°
+                      {w.night} +{cell.day.tempMin !== null ? Math.round(cell.day.tempMin) : "--"}°
                     </div>
                     {cell.day.source === "climate" && (
                       <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
-                        Projection
+                        {w.projection}
                       </div>
                     )}
                   </div>
