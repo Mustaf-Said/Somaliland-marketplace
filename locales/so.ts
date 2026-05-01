@@ -73,6 +73,7 @@ export interface Translations {
     listingsSuffix: string;
   };
   postAd: {
+    pageTitle: string; pageSubtitle: string;
     successBadge: string; successTitle: string; successDesc: string;
     successReview: string; postAnother: string; createAccount: string;
   };
@@ -173,9 +174,10 @@ const so: Translations = {
     aboutUs: "Nagu saabsan",
     terms: "Shuruudaha",
     privacy: "Xeerka Asturnaanta",
-    rights: "Xuquuq dhawrsan.",
+    rights: "Xuquuqdu way dhawrsantahay.",
   },
   form: {
+
     listingType: "Nooca Xayeysiiska",
     title: "Cinwaan usamee",
     city: "Magaalada",
@@ -316,6 +318,8 @@ const so: Translations = {
     listingsSuffix: "Qaybta",
   },
   postAd: {
+    pageTitle: "Gasho Xayeysiis",
+    pageSubtitle: "Martida iyo xubnahuuba waxay gudbin karaan xayeysiisyada baabuurta, guryaha, dhulka, iyo alaabaha kale. Xayeysiis kasta maamulku wuxuu dib u eegayaa ka hor inta aanay dadweynuhu arkin.",
     successBadge: "Sugaya Dib u eegis",
     successTitle: "Xayaysiiskan maamulkaa Dib u eegaya",
     successDesc: "Mahadsanid. Gudbintii wuuku baasay ansixinta maamulkaa Kadib webkuu soogelayaa.",

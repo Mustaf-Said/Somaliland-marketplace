@@ -191,6 +191,8 @@ const en: Translations = {
     listingsSuffix: "Listings",
   },
   postAd: {
+    pageTitle: "Post Ad",
+    pageSubtitle: "Guests and members can submit car, house, land, and other listings. Every ad is reviewed by admin before it becomes public.",
     successBadge: "Pending Review",
     successTitle: "Ad Sent for Review",
     successDesc: "Thank you. Your announcement was submitted successfully and is waiting for admin approval. It will appear publicly after approval.",
