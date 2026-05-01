@@ -77,6 +77,15 @@ export interface Translations {
     successBadge: string; successTitle: string; successDesc: string;
     successReview: string; postAnother: string; createAccount: string;
   };
+  jobs: {
+    findJobTitle: string; findJobSubtitle: string; createJobSeekerAd: string;
+    searchPlaceholderJob: string; loadingOpportunities: string;
+    noJobsFound: string; noJobsDesc: string;
+    findEmployeeTitle: string; findEmployeeSubtitle: string; createJobAd: string;
+    searchPlaceholderEmployee: string; loadingTalent: string;
+    noCandidatesFound: string; noCandidatesDesc: string;
+    filters: string; search: string;
+  };
   about: {
     title: string; subtitle: string; intro: string;
     whatWeOfferTitle: string; whatWeOfferDesc: string;
@@ -124,6 +133,8 @@ export interface Translations {
     noData: string;
     errorLoad: string; errorNotFound: string; errorDidYouMean: string;
     errorTryAnother: string; errorLocationLoad: string;
+    widgetTitle: string; somaliCities: string; viewForecast: string;
+    updated: string; errorLoadData: string; errorLoadList: string; errorTryLocation: string;
   };
 }
 
@@ -319,7 +330,7 @@ const so: Translations = {
   },
   postAd: {
     pageTitle: "Gasho Xayeysiis",
-    pageSubtitle: "Martida iyo xubnahuuba waxay gudbin karaan xayeysiisyada baabuurta, guryaha, dhulka, iyo alaabaha kale. Xayeysiis kasta maamulku wuxuu dib u eegayaa ka hor inta aanay dadweynuhu arkin.",
+    pageSubtitle: "Martida iyo xubnahuba waxay gudbin karaan xayeysiisyada baabuurta, guryaha, dhulka, iyo alaabaha kale. Xayeysiis kasta maamulku wuxuu dib u eegayaa ka hor inta aanay dadweynuhu arkin.",
     successBadge: "Sugaya Dib u eegis",
     successTitle: "Xayaysiiskan maamulkaa Dib u eegaya",
     successDesc: "Mahadsanid. Gudbintii wuuku baasay ansixinta maamulkaa Kadib webkuu soogelayaa.",
@@ -416,6 +427,13 @@ const so: Translations = {
     errorDidYouMean: "Magaalo lama helin. Ma ka jeceshahay kuwan?",
     errorTryAnother: "Magaalada lama heli karin. Isku day magaalo kale.",
     errorLocationLoad: "Cimilada goobta lama soo qaadi karin.",
+    widgetTitle: "Cimilada",
+    somaliCities: "Magaalooyinka Soomaalida (Hadda)",
+    viewForecast: "Fiiri saadaasha 30-maalmood",
+    updated: "La cusbooneysiiyey",
+    errorLoadData: "Macluumaadka cimilada lama soo qaadi karin.",
+    errorLoadList: "Liiska cimilada magaalooyinka lama soo qaadi karin.",
+    errorTryLocation: "Goobta la raadinayey lama helin. Ku day magaalo kale.",
   },
   privacy: {
     title: "Xeerka Asturnaanta",
@@ -436,6 +454,24 @@ const so: Translations = {
     contactTitle: "Xiriir",
     contactDesc: "Haddaad su'aalo ka qabtid siyaasada ama nidaamka SAHAL, waxaad nagala soo xiriir kartaa cinwaanada hoos kuqoran.",
     footerNote: "Markaad isticmaasho Sahal, waxaad ogolaanaysaa Xeerkan Asturnaanta.",
+  },
+  jobs: {
+    findJobTitle: "Raadi Shaqadaada Riyada ahayd",
+    findJobSubtitle: "Raadso fursadaha shaqo ee shirkadaha ugu waaweyn Somaliland.",
+    createJobSeekerAd: "Samee Xayeysiis Raadinshaqo",
+    searchPlaceholderJob: "Raadi cinwaanka shaqada, shirkadda, ama goobta...",
+    loadingOpportunities: "Fursadaha waa la soo raraa...",
+    noJobsFound: "Shaqo lama helin",
+    noJobsDesc: "Isku day ereyada kale ama shaandhaynta.",
+    findEmployeeTitle: "Raadi Xirfadlayaasha Ugu Fiican",
+    findEmployeeSubtitle: "Raadso xirfadlayaasha takhassussan ee raadinaya tartanka xiga.",
+    createJobAd: "Samee Xayeysiis Shaqo",
+    searchPlaceholderEmployee: "Raadi magaca, xirfadda, ama goobta...",
+    loadingTalent: "Xirfadlayaasha waa la raadiyaa...",
+    noCandidatesFound: "Musharrax lama helin",
+    noCandidatesDesc: "Isku day ereyada kale ama shaandhaynta.",
+    filters: "Shaandhayn",
+    search: "Raadi",
   },
 };
 

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CloudSun, Loader2, MapPin, Search, Wind } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 const DEFAULT_CITY = "Hargeisa";
 
@@ -210,6 +211,8 @@ function weatherPageUrl(city: string, lat: number, lon: number) {
 
 export default function WeatherWidget() {
   const router = useRouter();
+  const { t } = useLanguage();
+  const w = t.weather;
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -231,7 +234,7 @@ export default function WeatherWidget() {
       setWeather(await fetchWeatherData(lat, lon, city));
     } catch (loadError) {
       console.error(loadError);
-      setSearchError("Unable to load weather data.");
+      setSearchError(w.errorLoadData);
     }
   };
 
@@ -260,7 +263,7 @@ export default function WeatherWidget() {
         }
       } catch (initError) {
         console.error(initError);
-        setFatalError("Unable to load city weather list.");
+        setFatalError(w.errorLoadList);
       } finally {
         setLoading(false);
       }
@@ -286,7 +289,7 @@ export default function WeatherWidget() {
       if (!location) {
         const suggestions = await fetchLocationSuggestions(query);
         setSearchSuggestions(suggestions);
-        setSearchError(suggestions.length > 0 ? "City not found. Did you mean one of these?" : "City not found. Please check spelling and try again.");
+        setSearchError(suggestions.length > 0 ? w.errorDidYouMean : w.errorNotFound);
         return;
       }
 
@@ -294,7 +297,7 @@ export default function WeatherWidget() {
       router.push(weatherPageUrl(location.city, location.lat, location.lon));
     } catch (searchError) {
       console.error(searchError);
-      setSearchError("Unable to find that location. Try another city or country.");
+      setSearchError(w.errorTryLocation);
     } finally {
       setLoading(false);
     }
@@ -311,7 +314,7 @@ export default function WeatherWidget() {
       router.push(weatherPageUrl(location.city, location.lat, location.lon));
     } catch (suggestionError) {
       console.error(suggestionError);
-      setSearchError("Unable to load weather for that location.");
+      setSearchError(w.errorLocationLoad);
     } finally {
       setLoading(false);
     }
@@ -346,7 +349,7 @@ export default function WeatherWidget() {
       <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
         <div className="flex items-center gap-2">
           <CloudSun className="w-5 h-5 text-sky-500" />
-          <h3 className="font-bold text-[var(--text-primary)]">Weather</h3>
+          <h3 className="font-bold text-[var(--text-primary)]">{w.widgetTitle}</h3>
         </div>
         <div className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
           <MapPin className="w-3 h-3" />
@@ -361,7 +364,7 @@ export default function WeatherWidget() {
               <input
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search city or country"
+                placeholder={w.searchPlaceholder}
                 className="w-full h-10 rounded-xl border border-[var(--border)] bg-transparent pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-amber-500"
               />
             </div>
@@ -369,7 +372,7 @@ export default function WeatherWidget() {
               type="submit"
               className="h-10 px-4 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors"
             >
-              Search
+              {w.searchBtn}
             </button>
           </form>
           {searchError && <p className="text-xs text-red-600">{searchError}</p>}
@@ -389,7 +392,7 @@ export default function WeatherWidget() {
           )}
           <div className="rounded-xl border border-[var(--border)] overflow-hidden">
             <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)] bg-[var(--bg-secondary)]">
-              Somalia Cities (Current)
+              {w.somaliCities}
             </div>
             <div className="max-h-56 overflow-y-auto divide-y divide-[var(--border)]">
               {cityRows.map((item) => (
@@ -409,7 +412,7 @@ export default function WeatherWidget() {
                     </span>
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] truncate">
-                    {item.condition} • View 30-day forecast
+                    {item.condition} • {w.viewForecast}
                   </div>
                 </button>
               ))}
@@ -425,12 +428,12 @@ export default function WeatherWidget() {
                 {weather.temperature !== null ? Math.round(weather.temperature) : "--"}°C
               </span>
               <span className="text-xs text-[var(--text-secondary)]">
-                Feels {weather.feelsLike !== null ? Math.round(weather.feelsLike) : "--"}°C
+                {w.feels} {weather.feelsLike !== null ? Math.round(weather.feelsLike) : "--"}°C
               </span>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-[var(--text-secondary)]">Humidity</p>
+            <p className="text-xs text-[var(--text-secondary)]">{w.humidity}</p>
             <p className="text-lg font-semibold text-[var(--text-primary)]">
               {weather.humidity !== null ? weather.humidity : "--"}%
             </p>
@@ -439,9 +442,9 @@ export default function WeatherWidget() {
         <div className="mt-4 flex items-center justify-between text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-1">
             <Wind className="w-3 h-3" />
-            {weather.wind !== null ? `${Math.round(weather.wind)} km/h` : "--"} wind
+            {weather.wind !== null ? `${Math.round(weather.wind)} km/h` : "--"} {w.wind}
           </div>
-          <div>{weather.updatedAt ? `Updated ${new Date(weather.updatedAt).toLocaleTimeString()}` : ""}</div>
+          <div>{weather.updatedAt ? `${w.updated} ${new Date(weather.updatedAt).toLocaleTimeString()}` : ""}</div>
         </div>
       </div>
     </div>

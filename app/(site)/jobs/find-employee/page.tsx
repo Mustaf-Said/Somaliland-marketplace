@@ -7,8 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/input";
 import JobSeekerCard from "@/components/jobs/JobSeekerCard";
 import { supabase } from "@/api/supabaseClient";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function FindEmployeePage() {
+  const { t } = useLanguage();
+  const j = t.jobs;
   const [searchTerm, setSearchTerm] = useState("");
   const [seekers, setSeekers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,14 +49,14 @@ export default function FindEmployeePage() {
         <div>
           <h1 className="text-4xl font-black text-[var(--text-primary)] mb-2 flex items-center gap-3">
             <Users className="w-10 h-10 text-amber-600" />
-            Find Top Talent
+            {j.findEmployeeTitle}
           </h1>
-          <p className="text-[var(--text-secondary)]">Browse through qualified professionals looking for their next challenge.</p>
+          <p className="text-[var(--text-secondary)]">{j.findEmployeeSubtitle}</p>
         </div>
         <Link href="/jobs/find-employee/create">
           <Button className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-6 px-8 rounded-2xl shadow-lg shadow-amber-600/20 transition-all flex items-center gap-2">
             <Plus className="w-5 h-5" />
-            Create Job Ad
+            {j.createJobAd}
           </Button>
         </Link>
       </div>
@@ -63,7 +66,7 @@ export default function FindEmployeePage() {
           <div className="md:col-span-2 relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-secondary)]" />
             <Input
-              placeholder="Search by name, profession, or location..."
+              placeholder={j.searchPlaceholderEmployee}
               className="pl-12 py-6 rounded-xl border-[var(--border)] focus:ring-amber-500"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -71,10 +74,10 @@ export default function FindEmployeePage() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1 py-6 rounded-xl border-[var(--border)]">
-              Filters
+              {j.filters}
             </Button>
             <Button className="flex-1 py-6 rounded-xl bg-[var(--navy)] text-white hover:bg-[var(--navy-light)]">
-              Search
+              {j.search}
             </Button>
           </div>
         </div>
@@ -83,7 +86,7 @@ export default function FindEmployeePage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20">
           <Loader2 className="w-12 h-12 text-amber-600 animate-spin mb-4" />
-          <p className="text-[var(--text-secondary)] font-medium">Finding talent...</p>
+          <p className="text-[var(--text-secondary)] font-medium">{j.loadingTalent}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -110,8 +113,8 @@ export default function FindEmployeePage() {
               <div className="w-20 h-20 bg-[var(--bg-secondary)] rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="w-10 h-10 text-[var(--text-secondary)]" />
               </div>
-              <h3 className="text-xl font-bold text-[var(--text-primary)]">No candidates found</h3>
-              <p className="text-[var(--text-secondary)]">Try adjusting your search terms or filters.</p>
+              <h3 className="text-xl font-bold text-[var(--text-primary)]">{j.noCandidatesFound}</h3>
+              <p className="text-[var(--text-secondary)]">{j.noCandidatesDesc}</p>
             </div>
           )}
         </div>
