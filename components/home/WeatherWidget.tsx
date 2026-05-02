@@ -9,11 +9,11 @@ const DEFAULT_CITY = "Hargeisa";
 
 const SOMALI_CITIES = [
   { label: "Hargeisa", city: "Hargeisa", lat: 9.56, lon: 44.06 },
-  { label: "Burao", city: "Burao", lat: 8.41, lon: 45.53 },
-  { label: "Borama", city: "Borama", lat: 9.94, lon: 43.18 },
+  { label: "Burao", city: "Burco", lat: 8.41, lon: 45.53 },
+  { label: "Borama", city: "Boorama", lat: 9.94, lon: 43.18 },
   { label: "Berbera", city: "Berbera", lat: 10.44, lon: 45.01 },
   { label: "Ceerigaabo", city: "Ceerigaabo", lat: 10.62, lon: 47.37 },
-  { label: "Las Anod", city: "Las Anod", lat: 8.48, lon: 47.36 },
+  { label: "Las Anod", city: "Laascaanood", lat: 8.48, lon: 47.36 },
 ];
 
 type WeatherState = {
