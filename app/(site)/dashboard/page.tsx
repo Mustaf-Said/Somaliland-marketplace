@@ -734,14 +734,14 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
       <div className="flex items-center gap-3 mb-8">
-        <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-purple-500/20 flex-shrink-0">
           <LayoutDashboard className="w-6 h-6 text-white" />
         </div>
-        <div>
-          <h1 className="text-3xl font-black text-[var(--text-primary)]">{d.title}</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">{d.title}</h1>
+          <p className="text-sm text-[var(--text-secondary)] truncate">
             {t.topBar.welcome}{profile?.full_name ? `, ${profile.full_name}` : authUser?.email ? `, ${authUser.email}` : ""}
           </p>
           {unreadConversationsCount > 0 && activeTab !== "messages" && (
@@ -759,7 +759,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 min-w-0">
-          <TabsList className="bg-[var(--bg-secondary)]">
+          <TabsList className="bg-[var(--bg-secondary)] w-full sm:w-auto">
             <TabsTrigger value="ads" className="gap-2">
               {d.myAds}
               <span className="inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border)]">
@@ -806,8 +806,8 @@ export default function Dashboard() {
                       : "bg-amber-100 text-amber-800";
 
                   return (
-                    <div key={item.id} className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-4 flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
+                    <div key={item.id} className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-3 sm:p-4 flex items-center gap-3 sm:gap-4">
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden flex-shrink-0">
                         <img src={image} alt="" className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -816,16 +816,17 @@ export default function Dashboard() {
                           <Badge className={`${statusColor} border-0 text-[10px]`}>{item.status}</Badge>
                           <span className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.created_at} /></span>
                         </div>
+                        <div className="text-sm font-bold text-amber-600 mt-1 sm:hidden">{price}</div>
                       </div>
-                      <div className="text-sm font-bold text-amber-600">{price}</div>
-                      <div className="flex items-center gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => startEdit(item as EditableAd)}>
-                          <Edit2 className="w-4 h-4 mr-2" />
-                          {d.edit}
+                      <div className="hidden sm:block text-sm font-bold text-amber-600 flex-shrink-0">{price}</div>
+                      <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                        <Button type="button" variant="outline" size="sm" onClick={() => startEdit(item as EditableAd)} className="px-2 sm:px-3">
+                          <Edit2 className="w-4 h-4 sm:mr-2" />
+                          <span className="hidden sm:inline">{d.edit}</span>
                         </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => deleteAd(item.id)}>
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          {d.delete}
+                        <Button type="button" variant="outline" size="sm" onClick={() => deleteAd(item.id)} className="px-2 sm:px-3">
+                          <Trash2 className="w-4 h-4 sm:mr-2" />
+                          <span className="hidden sm:inline">{d.delete}</span>
                         </Button>
                       </div>
                     </div>
@@ -921,9 +922,9 @@ export default function Dashboard() {
                   return (
                     <div
                       key={item.id}
-                      className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-4 flex items-center gap-4"
+                      className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-3 sm:p-4 flex items-center gap-3 sm:gap-4"
                     >
-                      <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden flex-shrink-0">
                         <img src={image} alt="" className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -942,16 +943,18 @@ export default function Dashboard() {
                           )}
                           <span><RelativeTime date={item.created_at} /></span>
                         </div>
+                        <div className="text-sm font-bold text-amber-600 mt-1 sm:hidden">{price}</div>
                       </div>
-                      <div className="text-sm font-bold text-amber-600">{price}</div>
+                      <div className="hidden sm:block text-sm font-bold text-amber-600 flex-shrink-0">{price}</div>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => toggleFavorite(item.id, category)}
+                        className="flex-shrink-0 px-2 sm:px-3"
                       >
-                        <Heart className="w-4 h-4 mr-2 fill-red-500 text-red-500" />
-                        {d.remove}
+                        <Heart className="w-4 h-4 sm:mr-2 fill-red-500 text-red-500" />
+                        <span className="hidden sm:inline">{d.remove}</span>
                       </Button>
                     </div>
                   );
