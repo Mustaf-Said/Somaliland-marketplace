@@ -246,6 +246,7 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                     width={200}
                     height={80}
                     className="h-10 sm:h-12 md:h-16 lg:h-20 w-auto object-contain"
+                    style={{ width: 'auto' }}
                     priority
                     alt="Sahal Logo"
                   />
