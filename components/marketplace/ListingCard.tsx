@@ -17,7 +17,7 @@ type ListingCardProps = {
 
 export default function ListingCard({ listing, type, index, isFavorite, onToggleFavorite }: ListingCardProps) {
   const { t } = useLanguage();
-  /*  console.log("ListingCard listing:", listing); */
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}

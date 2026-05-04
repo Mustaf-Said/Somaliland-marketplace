@@ -78,7 +78,7 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
         }
 
         if (isMounted) {
-          console.log("✅ Profile loaded:", data.full_name, `(${data.role})`);
+          /*   console.log("✅ Profile loaded:", data.full_name, `(${data.role})`); */
           setProfile(data);
         }
       } catch (err) {
@@ -244,9 +244,11 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                   <Image
                     src="/logo.png"
                     width={200}
-                    height={80}
+                    height={100}
                     className="h-10 sm:h-12 md:h-16 lg:h-20 w-auto object-contain"
-                    style={{ width: 'auto' }}
+                    style={{
+                      width: 'auto',
+                    }}
                     priority
                     alt="Sahal Logo"
                   />

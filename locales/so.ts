@@ -286,8 +286,8 @@ const so: Translations = {
   },
   dashboard: {
     title: "Boga Maamulka",
-    myAds: "Xayeysiisyadayda",
-    messages: "Fariimaha",
+    myAds: "Xayeysiisay",
+    messages: "Fariimo",
     favorites: "Xiisayn",
     noAds: "Mahaysatid xayeysiis. Samee xayeysiiskaaga koobaad.",
     noMessages: "Fariimo maad helin weli",

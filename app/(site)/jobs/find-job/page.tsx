@@ -26,6 +26,7 @@ export default function FindJobPage() {
       const { data, error } = await supabase
         .from("job_ads")
         .select("*")
+        .eq("status", "approved")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
