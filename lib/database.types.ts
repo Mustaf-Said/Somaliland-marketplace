@@ -335,6 +335,7 @@ export type Database = {
           job_description: string
           logo_url: string | null
           created_at: string | null
+          status: string | null
         }
         Insert: {
           id?: never
@@ -351,6 +352,7 @@ export type Database = {
           job_description: string
           logo_url?: string | null
           created_at?: string | null
+          status?: string | null
         }
         Update: {
           id?: never
@@ -367,6 +369,7 @@ export type Database = {
           job_description?: string
           logo_url?: string | null
           created_at?: string | null
+          status?: string | null
         }
         Relationships: [
           {
@@ -391,6 +394,7 @@ export type Database = {
           additional_info: string
           photo_url: string | null
           created_at: string | null
+          status: string | null
         }
         Insert: {
           id?: never
@@ -404,6 +408,7 @@ export type Database = {
           additional_info: string
           photo_url?: string | null
           created_at?: string | null
+          status?: string | null
         }
         Update: {
           id?: never
@@ -417,6 +422,7 @@ export type Database = {
           additional_info?: string
           photo_url?: string | null
           created_at?: string | null
+          status?: string | null
         }
         Relationships: [
           {
