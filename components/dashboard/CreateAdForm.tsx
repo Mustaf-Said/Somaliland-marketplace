@@ -432,6 +432,23 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       return;
     }
 
+    if (!isEditMode) {
+      fetch("/api/notify-admin-new-ad", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: announcementPayload.title,
+          category: announcementPayload.category,
+          listing_type: announcementPayload.listing_type,
+          price: announcementPayload.price,
+          city: announcementPayload.city,
+          contact_name: details.contact_name || null,
+          contact_email: details.contact_email || null,
+          contact_phone: details.contact_phone || null,
+        }),
+      }).catch(() => {});
+    }
+
     setSubmitSuccess(true);
     setData({});
     setImages((prev) => {

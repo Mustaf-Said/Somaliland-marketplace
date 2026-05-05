@@ -9,16 +9,16 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://sahal.one"),
 
   title: {
-    default: "Sahal News&marketplace",
+    default: "Sahal marketplace",
     template: "%s | Somaliland",
   },
 
   description:
-    "Sahal is a news, marketplace, and live information platform delivering trusted updates.",
+    "Sahal is marketplace, and live information platform delivering trusted updates.",
 
   keywords: [
-    "Somali news",
-    "Wararka somaliland",
+    "Somali suuqa guryahay",
+    "suuqa baabuurta somaliland",
     "Somalia updates",
     "Marketplace Somaliland",
   ],
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Sahal",
     description:
-      "News, marketplace, and live information platform.",
+      "Marketplace, and live information platform.",
     url: "https://sahal.one",
     siteName: "Sahal",
     images: [
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Sahal",
     description:
-      "News, marketplace, and live information platform.",
+      "Marketplace, and live information platform.",
     images: ["/sahal.png"],
   },
 
