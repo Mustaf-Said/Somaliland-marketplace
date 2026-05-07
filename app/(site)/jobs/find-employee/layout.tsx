@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     title: "Raadi Shaqaale | Sahal Jobs",
     description:
       "Hel shaqaalaha xirfadlayaasha ah ee Somaliland iyo Soomaaliya. Raadi musharaxiinta kuu haboon shirkaddaada.",
-    url: "https://sahal.one/jobs/find-employee",
+    url: "https://www.sahal.one/jobs/find-employee",
     siteName: "Sahal",
     images: [{ url: "/sahal.png", width: 1200, height: 630 }],
     locale: "so_SO",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     images: ["/sahal.png"],
   },
   alternates: {
-    canonical: "https://sahal.one/jobs/find-employee",
+    canonical: "https://www.sahal.one/jobs/find-employee",
   },
 };
 
@@ -56,7 +56,7 @@ export default function FindEmployeeLayout({
             name: "Raadi Shaqaale - Sahal Jobs",
             description:
               "Liiska musharaxiinta shaqada ee Somaliland iyo Soomaaliya",
-            url: "https://sahal.one/jobs/find-employee",
+            url: "https://www.sahal.one/jobs/find-employee",
           }),
         }}
       />

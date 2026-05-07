@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     title: "Raadi Shaqo | Sahal Jobs",
     description:
       "Hel shaqooyinka ugu fiican ee Somaliland iyo Soomaaliya. Raadi shaqo cusub oo ku haboon xirfaddaada.",
-    url: "https://sahal.one/jobs/find-job",
+    url: "https://www.sahal.one/jobs/find-job",
     siteName: "Sahal",
     images: [{ url: "/sahal.png", width: 1200, height: 630 }],
     locale: "so_SO",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     images: ["/sahal.png"],
   },
   alternates: {
-    canonical: "https://sahal.one/jobs/find-job",
+    canonical: "https://www.sahal.one/jobs/find-job",
   },
 };
 
@@ -52,11 +52,11 @@ export default function FindJobLayout({ children }: { children: ReactNode }) {
             name: "Raadi Shaqo - Sahal Jobs",
             description:
               "Hel shaqooyinka ugu fiican ee Somaliland iyo Soomaaliya",
-            url: "https://sahal.one/jobs/find-job",
+            url: "https://www.sahal.one/jobs/find-job",
             hiringOrganization: {
               "@type": "Organization",
               name: "Sahal",
-              sameAs: "https://sahal.one",
+              sameAs: "https://www.sahal.one",
             },
             jobLocation: {
               "@type": "Place",

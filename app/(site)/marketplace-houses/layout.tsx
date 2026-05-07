@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-const BASE_URL = "https://sahal.one";
+const BASE_URL = "https://www.sahal.one";
 
 export const metadata: Metadata = {
   title: "Guryaha Iibka",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     title: "Guryaha Iibka | Sahal Marketplace",
     description:
       "Hel guryaha iibka iyo kireynta Somaliland iyo Soomaaliya. Guri iibso, guri gado, ama guri kireyn.",
-    url: "https://sahal.one/marketplace-houses",
+    url: "https://www.sahal.one/marketplace-houses",
     siteName: "Sahal",
     images: [
       {
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     images: [`${BASE_URL}/sahal.png`],
   },
   alternates: {
-    canonical: "https://sahal.one/marketplace-houses",
+    canonical: "https://www.sahal.one/marketplace-houses",
     languages: {
       so: `${BASE_URL}/marketplace-houses`,
       en: `${BASE_URL}/en/marketplace-houses`,

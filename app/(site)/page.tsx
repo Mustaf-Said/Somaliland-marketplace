@@ -1,3 +1,11 @@
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: 'https://www.sahal.one/',
+  },
+}
+
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import WeatherWidget from "@/components/home/WeatherWidget";
 import HomeSearchSection from "@/components/home/HomeSearchSection";
