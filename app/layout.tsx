@@ -6,7 +6,7 @@ import Providers from "./providers";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://sahal.one"),
+  metadataBase: new URL("https://www.sahal.one"),
 
   title: {
     default: "Sahal marketplace",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     title: "Sahal",
     description:
       "Marketplace, and live information platform.",
-    url: "https://sahal.one",
+    url: "https://www.sahal.one",
     siteName: "Sahal",
     images: [
       {
@@ -68,8 +68,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               "@context": "https://schema.org",
               "@type": "NewsMediaOrganization",
               name: "Somaliland",
-              url: "https://sahal.one",
-              logo: "https://sahal.one/sahal.png",
+              url: "https://www.sahal.one",
+              logo: "https://www.sahal.one/sahal.png",
               sameAs: [
                 "https://facebook.com/sahal.one",
                 "https://twitter.com/sahal.one"

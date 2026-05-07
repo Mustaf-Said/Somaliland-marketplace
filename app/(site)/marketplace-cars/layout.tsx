@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-const BASE_URL = "https://sahal.one";
+const BASE_URL = "https://www.sahal.one";
 
 export const metadata: Metadata = {
   title: "Iibka Baabuurta",
