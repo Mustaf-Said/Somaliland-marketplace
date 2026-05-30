@@ -34,6 +34,10 @@ export const metadata: Metadata = {
       "Hel shaqooyinka ugu fiican ee Somaliland iyo Soomaaliya.",
     images: ["/sahal.png"],
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: "https://www.sahal.one/jobs/find-job",
   },
@@ -48,24 +52,12 @@ export default function FindJobLayout({ children }: { children: ReactNode }) {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "JobPosting",
+            "@type": "ItemList",
             name: "Raadi Shaqo - Sahal Jobs",
             description:
               "Hel shaqooyinka ugu fiican ee Somaliland iyo Soomaaliya",
             url: "https://www.sahal.one/jobs/find-job",
-            hiringOrganization: {
-              "@type": "Organization",
-              name: "Sahal",
-              sameAs: "https://www.sahal.one",
-            },
-            jobLocation: {
-              "@type": "Place",
-              address: {
-                "@type": "PostalAddress",
-                addressCountry: "SO",
-                addressRegion: "Somaliland",
-              },
-            },
+            inLanguage: "so",
           }),
         }}
       />

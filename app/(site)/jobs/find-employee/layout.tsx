@@ -34,6 +34,10 @@ export const metadata: Metadata = {
       "Hel shaqaalaha xirfadlayaasha ah ee Somaliland iyo Soomaaliya.",
     images: ["/sahal.png"],
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: "https://www.sahal.one/jobs/find-employee",
   },

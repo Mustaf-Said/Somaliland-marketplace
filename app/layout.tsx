@@ -9,24 +9,44 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.sahal.one"),
 
   title: {
-    default: "Sahal marketplace",
-    template: "%s | Somaliland",
+    default: "Sahal Marketplace — Somaliland",
+    template: "%s | Sahal Marketplace",
   },
 
   description:
-    "Sahal is marketplace, and live information platform delivering trusted updates.",
+    "Sahal — suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo. Buy & sell cars, houses, land, and jobs in Somaliland.",
 
   keywords: [
-    "Somali suuqa guryahay",
-    "suuqa baabuurta somaliland",
-    "Somalia updates",
-    "Marketplace Somaliland",
+    "suuqa Somaliland",
+    "suuqa baabuurta Somaliland",
+    "guryaha iibka Somaliland",
+    "dhulka iibka Somaliland",
+    "shaqo Somaliland",
+    "marketplace Somaliland",
+    "buy sell Somaliland",
+    "Sahal marketplace",
+    "Somalia classifieds",
+    "Hargeysa marketplace",
   ],
 
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+    },
+  },
+
+  alternates: {
+    canonical: "https://www.sahal.one",
+  },
+
   openGraph: {
-    title: "Sahal",
+    title: "Sahal Marketplace — Somaliland",
     description:
-      "Marketplace, and live information platform.",
+      "Suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
     url: "https://www.sahal.one",
     siteName: "Sahal",
     images: [
@@ -34,6 +54,7 @@ export const metadata: Metadata = {
         url: "/sahal.png",
         width: 1200,
         height: 630,
+        alt: "Sahal Marketplace — Somaliland",
       },
     ],
     locale: "so_SO",
@@ -42,9 +63,9 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Sahal",
+    title: "Sahal Marketplace — Somaliland",
     description:
-      "Marketplace, and live information platform.",
+      "Suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
     images: ["/sahal.png"],
   },
 
@@ -66,14 +87,32 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "NewsMediaOrganization",
-              name: "Somaliland",
+              "@type": "WebSite",
+              name: "Sahal Marketplace",
               url: "https://www.sahal.one",
-              logo: "https://www.sahal.one/sahal.png",
-              sameAs: [
-                "https://facebook.com/sahal.one",
-                "https://twitter.com/sahal.one"
-              ],
+              description: "Suuqa onlinka ugu weyn Somaliland — baabuur, guri, dhul, alaab, iyo shaqo.",
+              inLanguage: ["so", "en"],
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: "https://www.sahal.one/marketplace-cars?q={search_term_string}",
+                },
+                "query-input": "required name=search_term_string",
+              },
+              publisher: {
+                "@type": "Organization",
+                name: "Sahal",
+                url: "https://www.sahal.one",
+                logo: {
+                  "@type": "ImageObject",
+                  url: "https://www.sahal.one/sahal.png",
+                },
+                sameAs: [
+                  "https://facebook.com/sahal.one",
+                  "https://twitter.com/sahal.one",
+                ],
+              },
             }),
           }}
         />

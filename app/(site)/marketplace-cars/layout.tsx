@@ -43,6 +43,10 @@ export const metadata: Metadata = {
       "Gado ama iibso baabuurta ku yaal Somaliland iyo Soomaaliya.",
     images: [`${BASE_URL}/sahal.png`],
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: `${BASE_URL}/marketplace-cars`,
     languages: {

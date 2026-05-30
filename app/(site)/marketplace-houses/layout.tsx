@@ -43,6 +43,10 @@ export const metadata: Metadata = {
       "Hel guryaha iibka iyo kireynta Somaliland iyo Soomaaliya.",
     images: [`${BASE_URL}/sahal.png`],
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: "https://www.sahal.one/marketplace-houses",
     languages: {

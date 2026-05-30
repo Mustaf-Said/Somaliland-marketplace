@@ -1,9 +1,63 @@
+import type { Metadata } from "next";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import WeatherWidget from "@/components/home/WeatherWidget";
 import HomeSearchSection from "@/components/home/HomeSearchSection";
 import HomeSections from "@/components/home/HomeSections";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Sahal Marketplace — Somaliland",
+  description:
+    "Sahal — suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo. Buy & sell cars, houses, land, and jobs in Somaliland.",
+  keywords: [
+    "suuqa Somaliland",
+    "baabuur iibso Somaliland",
+    "guri iibso Hargeysa",
+    "dhul iibso Somaliland",
+    "shaqo Somaliland",
+    "marketplace Somaliland",
+    "Sahal marketplace",
+    "Somalia classifieds",
+    "buy sell Somaliland",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+    },
+  },
+  alternates: {
+    canonical: "https://www.sahal.one",
+  },
+  openGraph: {
+    title: "Sahal Marketplace — Somaliland",
+    description:
+      "Suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
+    url: "https://www.sahal.one",
+    siteName: "Sahal",
+    images: [
+      {
+        url: "https://www.sahal.one/sahal.png",
+        width: 1200,
+        height: 630,
+        alt: "Sahal Marketplace — Somaliland",
+      },
+    ],
+    locale: "so_SO",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Sahal Marketplace — Somaliland",
+    description:
+      "Suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
+    images: ["https://www.sahal.one/sahal.png"],
+  },
+};
 
 type AnnouncementCategory = "car" | "house" | "land" | "other";
 
