@@ -23,7 +23,7 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
-      className="group bg-[var(--bg-card)] rounded-2xl overflow-hidden border border-[var(--border)] hover:shadow-xl transition-all duration-300"
+      className={`group bg-[var(--bg-card)] rounded-2xl overflow-hidden border border-[var(--border)] hover:shadow-xl transition-all duration-300 ${listing.is_sold ? "opacity-75" : ""}`}
     >
       <Link href={createPageUrl(`ListingDetail?type=${type}&id=${listing.id}`)}>
         <div className="relative overflow-hidden aspect-[4/3]">
@@ -39,11 +39,22 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
             alt={listing.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
+          {listing.is_sold && (
+            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+              <div className="rotate-[-25deg] border-4 border-red-500 rounded-lg px-5 py-2">
+                <span className="text-red-500 font-black text-2xl tracking-widest uppercase">{t.dashboard.sold}</span>
+              </div>
+            </div>
+          )}
           <div className="absolute top-3 left-3 flex gap-2">
-            <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : listing.listing_type === "wanted" ? "bg-blue-500" : "bg-emerald-500"} text-white border-0 text-[10px] font-bold uppercase`}>
-              {listing.listing_type === "rent" ? t.listing.forRent : listing.listing_type === "wanted" ? t.listing.wanted : t.listing.forSale}
-            </Badge>
-            {listing.is_featured && (
+            {listing.is_sold ? (
+              <Badge className="bg-red-600 text-white border-0 text-[10px] font-bold uppercase">{t.dashboard.sold}</Badge>
+            ) : (
+              <Badge className={`${listing.listing_type === "rent" ? "bg-purple-500" : listing.listing_type === "wanted" ? "bg-blue-500" : "bg-emerald-500"} text-white border-0 text-[10px] font-bold uppercase`}>
+                {listing.listing_type === "rent" ? t.listing.forRent : listing.listing_type === "wanted" ? t.listing.wanted : t.listing.forSale}
+              </Badge>
+            )}
+            {listing.is_featured && !listing.is_sold && (
               <Badge className="bg-amber-500 text-white border-0 text-[10px] font-bold uppercase">Featured</Badge>
             )}
           </div>

@@ -60,6 +60,7 @@ export interface Translations {
     title: string; myAds: string; messages: string; favorites: string;
     noAds: string; noMessages: string; noFavorites: string;
     edit: string; delete: string; remove: string; deleteConfirm: string;
+    markAsSold: string; markAsAvailable: string; sold: string;
     chatOpen: string; chatClosed: string; noMessagesThread: string;
     you: string; counterpart: string; writeReply: string; sendReply: string;
     contact: string; read: string; clickToRead: string; threadDesc: string;
@@ -296,6 +297,9 @@ const so: Translations = {
     delete: "Tirtir",
     remove: "Ka saar",
     deleteConfirm: "Ma hubtaa inaad tirtireyso xayeysiiskan?",
+    markAsSold: "La iibiyay",
+    markAsAvailable: "Weli iib",
+    sold: "La Iibiyay",
     chatOpen: "waad lahadlikartaa",
     chatClosed: "Lamahadlikartid",
     noMessagesThread: "Fariimo kuma jiraan weli.",

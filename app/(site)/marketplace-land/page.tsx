@@ -67,6 +67,7 @@ export default function MarketplaceLand() {
           land_type: details.land_type || null,
           area_sqm: Number(details.area_sqm) || null,
           is_featured: details.is_featured || false,
+          is_sold: details.is_sold || false,
           created_at: row.created_at ?? null
         } as Listing;
       });

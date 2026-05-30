@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Edit2, Heart, LayoutDashboard, Loader2, Mail, MapPin, MessageCircle, Star, Trash2 } from "lucide-react";
+import { CheckCircle2, Edit2, Heart, LayoutDashboard, Loader2, Mail, MapPin, MessageCircle, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { createPageUrl } from "@/utils";
 import { useFavoriteListings, useFavorites } from "@/lib/useFavorites";
@@ -733,6 +733,23 @@ export default function Dashboard() {
     toast.success("Ad deleted.");
   };
 
+  const toggleSoldAd = async (item: any) => {
+    const currentlySold = !!item.details?.is_sold;
+    const { error } = await supabase
+      .from("announcements")
+      .update({ details: { ...item.details, is_sold: !currentlySold } })
+      .eq("id", item.id)
+      .eq("user_id", userId);
+
+    if (error) {
+      toast.error("Failed to update.");
+      return;
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["my-ads", userId] });
+    toast.success(!currentlySold ? d.markAsSold : d.markAsAvailable);
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
       <div className="flex items-center gap-3 mb-8">
@@ -805,15 +822,23 @@ export default function Dashboard() {
                       ? "bg-red-100 text-red-700"
                       : "bg-amber-100 text-amber-800";
 
+                  const isSold = !!details.is_sold;
+
                   return (
-                    <div key={item.id} className="bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-3 sm:p-4 flex items-center gap-3 sm:gap-4">
-                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden flex-shrink-0">
+                    <div key={item.id} className={`bg-[var(--bg-card)] rounded-xl border border-[var(--border)] p-3 sm:p-4 flex items-center gap-3 sm:gap-4 ${isSold ? "opacity-70" : ""}`}>
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden flex-shrink-0 relative">
                         <img src={image} alt="" className="w-full h-full object-cover" />
+                        {isSold && (
+                          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                            <span className="text-[8px] font-black text-red-400 uppercase tracking-wider">{d.sold}</span>
+                          </div>
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-bold text-sm truncate">{item.title}</h3>
                         <div className="flex items-center gap-2 mt-1">
                           <Badge className={`${statusColor} border-0 text-[10px]`}>{item.status}</Badge>
+                          {isSold && <Badge className="bg-red-600 text-white border-0 text-[10px]">{d.sold}</Badge>}
                           <span className="text-xs text-[var(--text-secondary)]"><RelativeTime date={item.created_at} /></span>
                         </div>
                         <div className="text-sm font-bold text-amber-600 mt-1 sm:hidden">{price}</div>
@@ -823,6 +848,16 @@ export default function Dashboard() {
                         <Button type="button" variant="outline" size="sm" onClick={() => startEdit(item as EditableAd)} className="px-2 sm:px-3">
                           <Edit2 className="w-4 h-4 sm:mr-2" />
                           <span className="hidden sm:inline">{d.edit}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleSoldAd(item)}
+                          className={`px-2 sm:px-3 ${isSold ? "border-red-300 text-red-700 hover:bg-red-50" : "border-emerald-300 text-emerald-700 hover:bg-emerald-50"}`}
+                        >
+                          <CheckCircle2 className="w-4 h-4 sm:mr-2" />
+                          <span className="hidden sm:inline">{isSold ? d.markAsAvailable : d.markAsSold}</span>
                         </Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => deleteAd(item.id)} className="px-2 sm:px-3">
                           <Trash2 className="w-4 h-4 sm:mr-2" />
