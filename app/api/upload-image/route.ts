@@ -14,16 +14,16 @@ export async function POST(request: NextRequest) {
     const authHeader = request.headers.get("authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
 
-    const supabase = getSupabaseServer();
-    let uploaderId = "guest";
-
-    if (token) {
-      const { data: authData, error: authError } = await supabase.auth.getUser(token);
-      if (authError || !authData.user) {
-        return NextResponse.json({ error: "Invalid session" }, { status: 401 });
-      }
-      uploaderId = authData.user.id;
+    if (!token) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
+
+    const supabase = getSupabaseServer();
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData.user) {
+      return NextResponse.json({ error: "Invalid session." }, { status: 401 });
+    }
+    const uploaderId = authData.user.id;
 
     const formData = await request.formData();
     const file = formData.get("file");

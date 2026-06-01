@@ -718,7 +718,7 @@ export default function Dashboard() {
       return;
     }
 
-    const { error } = await supabase.from("announcements").delete().eq("id", id);
+    const { error } = await supabase.from("announcements").delete().eq("id", id).eq("user_id", userId);
     if (error) {
       toast.error("Failed to delete ad.");
       return;

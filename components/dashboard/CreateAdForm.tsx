@@ -319,7 +319,12 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
     }
     setErrors({});
 
-    const isGuestSubmission = !userId;
+    if (!userId) {
+      toast.error("You must be logged in to post or edit an ad.");
+      return;
+    }
+
+    const isGuestSubmission = false;
     const isEditMode = !!initialAd;
     const title = String(data.title || "").trim();
     const city = String(data.city || "").trim();
