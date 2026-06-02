@@ -31,6 +31,7 @@ type ListingItem = {
   property_type?: string | null;
   land_type?: string | null;
   is_featured?: boolean;
+  is_sold?: boolean;
   created_at?: string | null;
 };
 
@@ -85,6 +86,7 @@ async function getApprovedListings(category: AnnouncementCategory, limit = 6): P
       property_type: details.property_type || null,
       land_type: details.land_type || null,
       is_featured: details.is_featured || false,
+      is_sold: details.is_sold || false,
     } as ListingItem;
   });
 }
