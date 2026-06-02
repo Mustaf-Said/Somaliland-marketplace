@@ -77,6 +77,7 @@ export interface Translations {
     pageTitle: string; pageSubtitle: string;
     successBadge: string; successTitle: string; successDesc: string;
     successReview: string; postAnother: string; createAccount: string;
+    needAccountToPost: string;
   };
   jobs: {
     findJobTitle: string; findJobSubtitle: string; createJobSeekerAd: string;
@@ -341,6 +342,7 @@ const so: Translations = {
     successReview: "Waqtiga dib u eegista: caadi ahaan 24 saac gudahood.",
     postAnother: "Geli Xayeysiis Kale",
     createAccount: "Samee Akoon si aad u lasocotid xayeysiiskaaga",
+    needAccountToPost: "Waxaad u baahantahay akoon si aad xayeysiis ku darishid.",
   },
   about: {
     title: "Ku Saabsan Sahal",

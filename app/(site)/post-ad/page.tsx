@@ -10,7 +10,7 @@ import { Loader2, LogIn } from "lucide-react";
 import Link from "next/link";
 
 export default function PostAdPage() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [userId, setUserId] = useState<string | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
 
@@ -34,11 +34,6 @@ export default function PostAdPage() {
   }
 
   if (!userId) {
-    const noAccountMessage =
-      language === "so"
-        ? "Waxaad u baahantahay akoon si aad xayeysiis ku darishid."
-        : "You need an account to post an ad. Please create an account or sign in to continue.";
-
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="mb-6">
@@ -50,7 +45,7 @@ export default function PostAdPage() {
             <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center">
               <LogIn className="w-7 h-7 text-amber-600" />
             </div>
-            <p className="text-[var(--text-secondary)] text-sm max-w-sm">{noAccountMessage}</p>
+            <p className="text-[var(--text-secondary)] text-sm max-w-sm">{t.postAd.needAccountToPost}</p>
             <Button asChild className="bg-amber-500 hover:bg-amber-600 text-white">
               <Link href="/auth">{t.postAd.createAccount}</Link>
             </Button>
