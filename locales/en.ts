@@ -202,6 +202,7 @@ const en: Translations = {
     successReview: "Estimated review time: usually within 24 hours.",
     postAnother: "Post Another Ad",
     createAccount: "Create Account to Track Ads",
+    needAccountToPost: "You need an account to post an ad. Please create an account or sign in to continue.",
   },
   about: {
     title: "About Sahal",
