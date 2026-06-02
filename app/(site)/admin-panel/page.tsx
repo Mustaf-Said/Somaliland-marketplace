@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import moment from "moment";
 import { supabase } from "@/api/supabaseClient";
@@ -33,7 +34,60 @@ function RelativeTime({ date }: { date?: string | null }) {
 }
 
 export default function AdminPanel() {
+  const router = useRouter();
   const queryClient = useQueryClient();
+
+  const { data: authUser, isLoading: authLoading } = useQuery({
+    queryKey: ["admin-auth-user"],
+    queryFn: async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) return null;
+      return data.user;
+    }
+  });
+
+  const { data: adminProfile, isLoading: profileLoading } = useQuery({
+    queryKey: ["admin-profile", authUser?.id],
+    enabled: !!authUser?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", authUser!.id)
+        .single();
+      if (error) return null;
+      return data;
+    }
+  });
+
+  const isAdmin = adminProfile?.role?.toLowerCase().trim() === "admin";
+  const isCheckingAccess = authLoading || (!!authUser && profileLoading);
+
+  useEffect(() => {
+    if (!isCheckingAccess && !authUser) {
+      router.replace("/auth");
+    }
+  }, [isCheckingAccess, authUser, router]);
+
+  if (isCheckingAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-[var(--text-secondary)]" />
+      </div>
+    );
+  }
+
+  if (!authUser || !isAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
+        <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center">
+          <Shield className="w-8 h-8 text-red-500" />
+        </div>
+        <h2 className="text-2xl font-black text-[var(--text-primary)]">Access Denied</h2>
+        <p className="text-[var(--text-secondary)] max-w-sm">You do not have permission to view this page.</p>
+      </div>
+    );
+  }
 
   const { data: stats } = useQuery({
     queryKey: ["admin-stats"],
