@@ -409,7 +409,7 @@ export default function CreateAdForm({ onSuccess, guestSuccessRedirectUrl, initi
       city,
       price,
       details,
-      status: "pending"
+      status: isEditMode ? (initialAd?.status || "pending") : "pending"
     };
 
     const mutation = isEditMode
