@@ -69,28 +69,10 @@ export default function AdminPanel() {
     }
   }, [isCheckingAccess, authUser, router]);
 
-  if (isCheckingAccess) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--text-secondary)]" />
-      </div>
-    );
-  }
-
-  if (!authUser || !isAdmin) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
-        <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center">
-          <Shield className="w-8 h-8 text-red-500" />
-        </div>
-        <h2 className="text-2xl font-black text-[var(--text-primary)]">Access Denied</h2>
-        <p className="text-[var(--text-secondary)] max-w-sm">You do not have permission to view this page.</p>
-      </div>
-    );
-  }
-
+  // All hooks must be called before any early returns (Rules of Hooks)
   const { data: stats } = useQuery({
     queryKey: ["admin-stats"],
+    enabled: isAdmin,
     queryFn: async () => {
       const [articlesCount, pendingCount, usersCount, totalAdsCount] = await Promise.all([
         supabase.from("articles").select("id", { count: "exact", head: true }),
@@ -110,6 +92,7 @@ export default function AdminPanel() {
 
   const { data: pendingAds = [], isLoading: loadingAds } = useQuery({
     queryKey: ["admin-pending-ads"],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
@@ -125,6 +108,7 @@ export default function AdminPanel() {
 
   const { data: pendingComments = [], isLoading: loadingComments } = useQuery({
     queryKey: ["admin-pending-comments"],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data, error } = await (supabase
         .from("comments") as any)
@@ -151,10 +135,8 @@ export default function AdminPanel() {
 
   const { data: pendingAuthors = [] } = useQuery({
     queryKey: ["admin-pending-authors", pendingUserIds.join(",")],
+    enabled: isAdmin && pendingUserIds.length > 0,
     queryFn: async () => {
-      if (pendingUserIds.length === 0) {
-        return [];
-      }
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name, email")
@@ -176,6 +158,7 @@ export default function AdminPanel() {
 
   const { data: users = [], isLoading: loadingUsers } = useQuery({
     queryKey: ["admin-users"],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
@@ -188,6 +171,26 @@ export default function AdminPanel() {
     },
     initialData: []
   });
+
+  if (isCheckingAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-[var(--text-secondary)]" />
+      </div>
+    );
+  }
+
+  if (!authUser || !isAdmin) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
+        <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center">
+          <Shield className="w-8 h-8 text-red-500" />
+        </div>
+        <h2 className="text-2xl font-black text-[var(--text-primary)]">Access Denied</h2>
+        <p className="text-[var(--text-secondary)] max-w-sm">You do not have permission to view this page.</p>
+      </div>
+    );
+  }
 
   const updateAdStatus = async (id: number, status: "approved" | "rejected") => {
     const { error } = await supabase.from("announcements").update({ status }).eq("id", id);

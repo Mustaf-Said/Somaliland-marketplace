@@ -123,11 +123,11 @@ export default function AuthPage() {
             </p>
           </div>
 
-          <Alert variant="default" className="mb-6 bg-blue-50 border-blue-200">
+          {/*  <Alert variant="default" className="mb-6 bg-blue-50 border-blue-200">
             <AlertDescription className="text-blue-900">
               Please check your email to confirm your account before signing in.
             </AlertDescription>
-          </Alert>
+          </Alert> */}
 
           <Button
             onClick={() => {
