@@ -7,6 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/lib/LanguageContext";
 
+function MaybeLink({ href, children }: { href: string | null; children: React.ReactNode }) {
+  if (!href) return <div>{children}</div>;
+  return <Link href={href}>{children}</Link>;
+}
+
 type ListingCardProps = {
   listing: any;
   type: string;
@@ -17,6 +22,7 @@ type ListingCardProps = {
 
 export default function ListingCard({ listing, type, index, isFavorite, onToggleFavorite }: ListingCardProps) {
   const { t } = useLanguage();
+  const detailHref = listing.is_sold ? null : createPageUrl(`ListingDetail?type=${type}&id=${listing.id}`);
 
   return (
     <motion.div
@@ -25,7 +31,7 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
       transition={{ delay: index * 0.05 }}
       className={`group bg-[var(--bg-card)] rounded-2xl overflow-hidden border border-[var(--border)] hover:shadow-xl transition-all duration-300 ${listing.is_sold ? "opacity-75" : ""}`}
     >
-      <Link href={createPageUrl(`ListingDetail?type=${type}&id=${listing.id}`)}>
+      <MaybeLink href={detailHref}>
         <div className="relative overflow-hidden aspect-[4/3]">
           <img
             src={listing.images?.[0] || (type === "car"
@@ -68,9 +74,9 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
             </button>
           )}
         </div>
-      </Link>
+      </MaybeLink>
       <div className="p-4">
-        <Link href={createPageUrl(`ListingDetail?type=${type}&id=${listing.id}`)}>
+        <MaybeLink href={detailHref}>
           <div className="flex items-start justify-between mb-2">
             <h3 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-amber-600 transition-colors">
               {listing.title}
@@ -80,7 +86,7 @@ export default function ListingCard({ listing, type, index, isFavorite, onToggle
             {listing.currency || "$"}{listing.price?.toLocaleString()}
             {listing.listing_type === "rent" && <span className="text-sm font-normal text-[var(--text-secondary)]">/mo</span>}
           </p>
-        </Link>
+        </MaybeLink>
         <div className="flex flex-wrap gap-2 mb-3 text-xs text-[var(--text-secondary)]">
           {type === "car" && (
             <>
