@@ -59,7 +59,7 @@ export interface Translations {
   dashboard: {
     title: string; myAds: string; messages: string; favorites: string;
     noAds: string; noMessages: string; noFavorites: string;
-    edit: string; delete: string; remove: string; deleteConfirm: string;
+    edit: string; delete: string; remove: string; deleteConfirm: string; deleteCancel: string;
     markAsSold: string; markAsAvailable: string; sold: string;
     chatOpen: string; chatClosed: string; noMessagesThread: string;
     you: string; counterpart: string; writeReply: string; sendReply: string;
@@ -298,6 +298,7 @@ const so: Translations = {
     delete: "Tirtir",
     remove: "Ka saar",
     deleteConfirm: "Ma hubtaa inaad tirtireyso xayeysiiskan?",
+    deleteCancel: "Ka noqo",
     markAsSold: "La iibiyay",
     markAsAvailable: "Weli iib",
     sold: "La Iibiyay",

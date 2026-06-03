@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -122,6 +123,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("ads");
   const [editingAd, setEditingAd] = useState<EditableAd | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [threadTarget, setThreadTarget] = useState<ThreadTarget | null>(null);
   const [threadDraft, setThreadDraft] = useState("");
   const [threadSending, setThreadSending] = useState(false);
@@ -712,11 +714,14 @@ export default function Dashboard() {
     }
   };
 
-  const deleteAd = async (id: number) => {
-    const confirmed = window.confirm(d.deleteConfirm);
-    if (!confirmed) {
-      return;
-    }
+  const deleteAd = (id: number) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (deleteTargetId === null) return;
+    const id = deleteTargetId;
+    setDeleteTargetId(null);
 
     const { error } = await supabase.from("announcements").delete().eq("id", id).eq("user_id", userId);
     if (error) {
@@ -1003,6 +1008,41 @@ export default function Dashboard() {
           <WeatherWidget />
         </aside>
       </div>
+
+      {/* ── Delete confirmation dialog ─────────────────────────────── */}
+      <Dialog open={deleteTargetId !== null} onOpenChange={(open) => !open && setDeleteTargetId(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+              <Trash2 className="h-6 w-6 text-red-600" />
+            </div>
+            <DialogTitle className="text-center text-lg font-bold text-[var(--text-primary)]">
+              {d.deleteConfirm}
+            </DialogTitle>
+            <DialogDescription className="text-center text-sm text-[var(--text-secondary)]">
+              {d.delete} — {myAds.find((a: any) => a.id === deleteTargetId)?.title}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteTargetId(null)}
+              className="w-full sm:w-auto"
+            >
+              {d.deleteCancel}
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmDelete}
+              className="w-full sm:w-auto bg-red-600 text-white hover:bg-red-700"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              {d.delete}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!threadTarget} onOpenChange={(open) => !open && setThreadTarget(null)}>
         <DialogContent className="max-w-[95vw] sm:max-w-2xl sm:max-h-[90vh] max-h-[80vh] overflow-hidden flex flex-col">
