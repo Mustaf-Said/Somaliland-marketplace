@@ -158,6 +158,7 @@ const en: Translations = {
     delete: "Delete",
     remove: "Remove",
     deleteConfirm: "Delete this ad?",
+    deleteCancel: "Cancel",
     markAsSold: "Mark as Sold",
     markAsAvailable: "Mark as Available",
     sold: "Sold",
