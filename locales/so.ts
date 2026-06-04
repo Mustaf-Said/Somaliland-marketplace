@@ -189,10 +189,10 @@ const so: Translations = {
     terms: "Shuruudaha",
     privacy: "Xeerka Asturnaanta",
     rights: "Xuquuqdu way dhawrsantahay.",
-    downloadApp: "Soo Deji App-ka",
+    downloadApp: "Ku soodejiso App-ka Mobilkaga",
     appStore: "App Store",
     googlePlay: "Google Play",
-    installApp: "soo deji app-ka",
+    installApp: "Riix halkan",
     iosInstallInstructions: 'Taabo astaanta wadaagga (□↑) ka dibna dooro "Add to Home Screen"',
   },
   form: {
