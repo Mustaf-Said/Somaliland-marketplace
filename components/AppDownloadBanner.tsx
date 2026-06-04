@@ -11,8 +11,13 @@ interface BeforeInstallPromptEvent extends Event {
 export default function AppDownloadBanner() {
   const { t } = useLanguage();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isIOS, setIsIOS] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
 
   useEffect(() => {
+    setIsIOS(/iphone|ipad|ipod/i.test(navigator.userAgent));
+    setIsInstalled(window.matchMedia("(display-mode: standalone)").matches);
+
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -22,6 +27,10 @@ export default function AppDownloadBanner() {
   }, []);
 
   const handleInstall = async () => {
+    if (isIOS) {
+      alert('Tap the share icon (□↑) then "Add to Home Screen"');
+      return;
+    }
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
@@ -29,6 +38,8 @@ export default function AppDownloadBanner() {
       setDeferredPrompt(null);
     }
   };
+
+  const showInstallButton = !isInstalled && (isIOS || !!deferredPrompt);
 
   return (
     <div className=" border-white/10 mt-8 pt-8">
@@ -56,7 +67,7 @@ export default function AppDownloadBanner() {
           {t.footer.googlePlay}
         </a>
 
-        {deferredPrompt && (
+        {showInstallButton && (
           <button
             onClick={handleInstall}
             className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-sm text-white font-semibold transition-colors"
