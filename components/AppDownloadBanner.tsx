@@ -31,7 +31,7 @@ export default function AppDownloadBanner() {
   };
 
   return (
-    <div className=" border-white/10 mt-6 pt-8">
+    <div className=" border-white/10 mt-8 pt-8">
       <p className="text-white font-semibold text-sm uppercase tracking-wider mb-4">
         {t.footer.downloadApp}
       </p>
