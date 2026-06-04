@@ -32,3 +32,9 @@ dist-ssr
 .next-env.d.ts
 .claude
 .md
+
+# PWA auto-generated files
+public/sw.js
+public/sw.js.map
+public/workbox-*.js
+public/workbox-*.js.map

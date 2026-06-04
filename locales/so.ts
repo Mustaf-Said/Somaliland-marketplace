@@ -22,6 +22,7 @@ export interface Translations {
     description: string; marketplace: string; contactUs: string;
     safetyTips: string; safetyTip1: string; safetyTip2: string; safetyTip3: string;
     aboutUs: string; terms: string; privacy: string; rights: string;
+    downloadApp: string; appStore: string; googlePlay: string; installApp: string;
   };
   form: {
     listingType: string; title: string; city: string; price: string;
@@ -188,6 +189,10 @@ const so: Translations = {
     terms: "Shuruudaha",
     privacy: "Xeerka Asturnaanta",
     rights: "Xuquuqdu way dhawrsantahay.",
+    downloadApp: "Soo Deji App-ka",
+    appStore: "App Store",
+    googlePlay: "Google Play",
+    installApp: "Ku Rakib",
   },
   form: {
 

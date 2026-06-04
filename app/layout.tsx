@@ -3,7 +3,7 @@ import "./globals.css";
 import Providers from "./providers";
 /* import WeglotScript from "@/components/WeglotScript"; */
 
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.sahal.one"),
@@ -43,6 +43,14 @@ export const metadata: Metadata = {
     canonical: "https://www.sahal.one",
   },
 
+  manifest: "/manifest.json",
+
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Sahal.one",
+  },
+
   openGraph: {
     title: "Sahal Marketplace — Somaliland",
     description:
@@ -72,6 +80,10 @@ export const metadata: Metadata = {
   icons: {
     icon: "/sahal.png",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#000000",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
