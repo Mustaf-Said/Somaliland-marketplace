@@ -22,6 +22,7 @@ import {
 import Image from "next/image";
 import { PresenceProvider } from "@/lib/PresenceContext";
 import { LanguageProvider, useLanguage, type Lang } from "@/lib/LanguageContext";
+import AppDownloadBanner from "@/components/AppDownloadBanner";
 
 // ─── Inner layout (needs access to language context) ────────────────────────
 
@@ -515,6 +516,8 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               </div>
+
+              <AppDownloadBanner />
 
               <div className="flex flex-row justify-between border-t border-white/10 mt-10 pt-6 text-xs">
                 <div>

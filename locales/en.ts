@@ -49,6 +49,10 @@ const en: Translations = {
     terms: "Terms & Conditions",
     privacy: "Privacy Policy",
     rights: "All rights reserved.",
+    downloadApp: "Download the App",
+    appStore: "App Store",
+    googlePlay: "Google Play",
+    installApp: "Install App",
   },
   form: {
     listingType: "Listing Type",
