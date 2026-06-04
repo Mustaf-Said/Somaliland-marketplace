@@ -22,7 +22,7 @@ export interface Translations {
     description: string; marketplace: string; contactUs: string;
     safetyTips: string; safetyTip1: string; safetyTip2: string; safetyTip3: string;
     aboutUs: string; terms: string; privacy: string; rights: string;
-    downloadApp: string; appStore: string; googlePlay: string; installApp: string;
+    downloadApp: string; appStore: string; googlePlay: string; installApp: string; iosInstallInstructions: string;
   };
   form: {
     listingType: string; title: string; city: string; price: string;
@@ -192,7 +192,8 @@ const so: Translations = {
     downloadApp: "Soo Deji App-ka",
     appStore: "App Store",
     googlePlay: "Google Play",
-    installApp: "Ku Rakib",
+    installApp: "soo deji app-ka",
+    iosInstallInstructions: 'Taabo astaanta wadaagga (□↑) ka dibna dooro "Add to Home Screen"',
   },
   form: {
 

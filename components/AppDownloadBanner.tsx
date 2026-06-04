@@ -28,7 +28,7 @@ export default function AppDownloadBanner() {
 
   const handleInstall = async () => {
     if (isIOS) {
-      alert('Tap the share icon (□↑) then "Add to Home Screen"');
+      alert(t.footer.iosInstallInstructions);
       return;
     }
     if (!deferredPrompt) return;

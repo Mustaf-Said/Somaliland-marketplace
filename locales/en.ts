@@ -53,6 +53,7 @@ const en: Translations = {
     appStore: "App Store",
     googlePlay: "Google Play",
     installApp: "Install App",
+    iosInstallInstructions: 'Tap the share icon (□↑) then "Add to Home Screen"',
   },
   form: {
     listingType: "Listing Type",
