@@ -484,7 +484,7 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                       WhatsApp
                     </a>
                     <ContactAdminDialog />
-                    <a
+                    {/*   <a
                       href="https://www.facebook.com/profile.php?id=61570746329031"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -492,7 +492,7 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
                     >
                       <Facebook size={16} />
                       Facebook
-                    </a>
+                    </a> */}
                     <a
                       href="https://x.com/MR4273083817955"
                       target="_blank"

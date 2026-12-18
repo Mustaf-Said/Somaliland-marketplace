@@ -116,9 +116,9 @@ export default async function Home() {
             />
           </div>
 
-          {/* <aside className="lg:sticky lg:top-24">
+          <aside className="lg:sticky lg:top-24">
             <WeatherWidget />
-          </aside> */}
+          </aside>
         </div>
       </div>
     </div>
