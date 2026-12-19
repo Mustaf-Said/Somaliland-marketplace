@@ -243,7 +243,7 @@ function SiteLayoutInner({ children }: { children: ReactNode }) {
               <div className="flex items-center justify-between h-12 md:h-14 lg:h-16">
                 <Link href={createPageUrl("Home")} className="flex items-center h-full">
                   <Image
-                    src="/logo2.png"
+                    src="/logo.png"
                     width={200}
                     height={100}
                     className="h-10 sm:h-12 md:h-16 lg:h-20 w-auto object-contain"
