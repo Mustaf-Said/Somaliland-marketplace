@@ -7,19 +7,19 @@ import HomeSections from "@/components/home/HomeSections";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sahal Marketplace — Somaliland",
+  title: "Sahal Marketplace — Afrika",
   description:
-    "Sahal — suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo. Buy & sell cars, houses, land, and jobs in Somaliland.",
+    "Sahal — suuqa onlinka ugu weyn Soomaali leedahay. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo. Buy & sell cars, houses, land, and jobs in Afrika.",
   keywords: [
-    "suuqa Somaliland",
-    "baabuur iibso Somaliland",
-    "guri iibso Hargeysa",
-    "dhul iibso Somaliland",
-    "shaqo Somaliland",
-    "marketplace Somaliland",
+    "suuqa Soomaalida",
+    "baabuur ka iibso",
+    "guri ka iibso ",
+    "dhul ka iibso",
+    "shaqo ka raadi",
+    "marketplace Soomaali",
     "Sahal marketplace",
     "Somalia classifieds",
-    "buy sell Somaliland",
+    "buy sell Afrika",
   ],
   robots: {
     index: true,
@@ -34,9 +34,9 @@ export const metadata: Metadata = {
     canonical: "https://www.sahal.one",
   },
   openGraph: {
-    title: "Sahal Marketplace — Somaliland",
+    title: "Sahal Marketplace — Soomaali",
     description:
-      "Suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
+      "Suuqa onlinka ugu weyn ee Soomaalida. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
     url: "https://www.sahal.one",
     siteName: "Sahal",
     images: [
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
         url: "https://www.sahal.one/sahal.png",
         width: 1200,
         height: 630,
-        alt: "Sahal Marketplace — Somaliland",
+        alt: "Sahal Marketplace — Soomaali",
       },
     ],
     locale: "so_SO",
@@ -52,9 +52,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sahal Marketplace — Somaliland",
+    title: "Sahal Marketplace — Soomaali",
     description:
-      "Suuqa onlinka ugu weyn Somaliland. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
+      "Suuqa onlinka ugu weyn Soomaalida. Iibso ama gado baabuur, guri, dhul, alaab, iyo shaqo.",
     images: ["https://www.sahal.one/sahal.png"],
   },
 };
